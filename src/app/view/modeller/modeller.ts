@@ -5,9 +5,9 @@ import { PreviewFacade } from '../../services/preview-facade';
 
 @Component({imports:[RouterLink],template:`
 <small>DESIGN / READ-ONLY GRAPH</small><h1>Test plan modeller</h1>
-@if (graph(); as model) {<section class="designer panel"><aside><h2>Available elements</h2>
+@if (graph(); as model) {<section class="designer panel clr-row clr-no-gutters"><aside class="clr-col-12 clr-col-md-3"><h2>Available elements</h2>
 @for (item of model.palette; track item){<div class="element">◇　{{item}}</div>}</aside>
-<div class="canvas"><strong>{{model.plan.name}}</strong>
+<div class="canvas clr-col-12 clr-col-md-9"><strong>{{model.plan.name}}</strong>
 <div class="graph-viewport" tabindex="0" aria-label="Scrollable graph viewport">
 <svg [style.width.%]="zoom()" viewBox="0 0 900 350" role="img" [attr.aria-label]="description()">
 @for (node of model.nodes;track node.id;let i=$index){<g [attr.transform]="position(i)">

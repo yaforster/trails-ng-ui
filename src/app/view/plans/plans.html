@@ -1,0 +1,75 @@
+<h1>Data management</h1>
+@if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p><button class="btn btn-primary" (click)="load()">Retry</button> }
+
+
+  <div class="data-management clr-row clr-no-gutters">
+    <div class="tree-column clr-col-12 clr-col-md-4">
+    <aside class="panel tree-panel" aria-label="Applications and stages">
+      <div class="tree-scroll">
+      <clr-tree>
+      @for (application of applications(); track application.id) {
+        <clr-tree-node [clrExpandable]="true" [clrExpanded]="isExpanded(application.id)"
+          (clrExpandedChange)="setExpanded(application.id, $event)">
+        <button type="button" class="clr-treenode-link" [class.active]="application.id === applicationId()" (click)="selectApplication(application.id)">
+          <clr-icon shape="application" aria-hidden="true" /> {{application.label ?? application.name ?? ('Application ' + application.id)}}
+        </button>
+        <ng-template clrIfExpanded>
+          @for (stage of stages(); track stage.id) {
+            <clr-tree-node>
+            <button type="button" class="clr-treenode-link" [class.active]="stage.id === stageId()" [attr.aria-current]="stage.id === stageId() ? 'page' : null" (click)="selectStage(stage.id)">
+              <clr-icon shape="layers" aria-hidden="true" /> {{stage.label ?? ('Stage ' + stage.id)}}
+            </button>
+            </clr-tree-node>
+          }
+        </ng-template>
+        </clr-tree-node>
+      }
+      </clr-tree>
+      </div>
+    </aside>
+    </div>
+    <div class="catalogue-content clr-col-12 clr-col-md-8" [attr.aria-busy]="loading()">
+      <section class="panel">
+        <nav class="section-tabs" aria-label="Data type">
+          <clr-button-group>
+          @for (item of sections; track item.key) {
+            <clr-button type="button" [class]="section() === item.key ? 'btn btn-primary' : 'btn'"
+              [disabled]="!stageId()" (click)="selectSection(item.key)">{{item.label}}</clr-button>
+          }
+          </clr-button-group>
+        </nav>
+        @if (stageId()) {
+          <div class="filters">
+            <label>Search
+              <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
+                placeholder="Search records" />
+            </label>
+            @if (section() !== 'deployments') {
+              <label>Status
+                <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+                  <option value="all">All</option>
+                  <option value="active">Active</option>
+                  <option value="retired">Retired</option>
+                </select>
+              </label>
+            }
+          </div>
+          <clr-datagrid [clrDgLoading]="loading()">
+            <clr-dg-column>ID</clr-dg-column>
+            <clr-dg-column>{{section() === 'deployments' ? 'Version' : 'Label'}}</clr-dg-column>
+            <clr-dg-column>{{section() === 'deployments' ? 'Deployed at' : 'Status'}}</clr-dg-column>
+            <clr-dg-column>Details</clr-dg-column>
+            <clr-dg-placeholder>No records found.</clr-dg-placeholder>
+            @for (row of visibleRows(); track row.id) {
+              <clr-dg-row [class.selected]="row.id === recordId()">
+                <clr-dg-cell>{{row.id}}</clr-dg-cell>
+                <clr-dg-cell>{{section() === 'deployments' ? (row.version ?? '—') : (row.label ?? row.name ?? '—')}}</clr-dg-cell>
+                <clr-dg-cell>{{section() === 'deployments' ? (row.deployedAt ?? '—') : (row.retired === true ? 'Retired' : row.retired === false ? 'Active' : '—')}}</clr-dg-cell>
+                <clr-dg-cell><a [routerLink]="url(section(), row.id)">Select</a></clr-dg-cell>
+              </clr-dg-row>
+            }
+          </clr-datagrid>
+        } @else { <p>Select an application and stage to browse its data.</p> }
+      </section>
+    </div>
+  </div>

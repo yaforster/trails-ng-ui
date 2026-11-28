@@ -4,6 +4,19 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * Safe RFC 9457 problem details with Trails extensions.
+ */
+export type Problem = {
+    type: string;
+    title: string;
+    status: number;
+    detail?: string;
+    instance?: string;
+    category: 'USER_INPUT' | 'ACCESS' | 'NOT_FOUND' | 'CONFLICT' | 'PROTOCOL' | 'SERVER';
+    violations?: Array<ValidationError>;
+};
+
 export type Links = {
     [key: string]: Link;
 };
@@ -866,9 +879,9 @@ export type ListUsersData = {
 
 export type ListUsersErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
@@ -889,6 +902,15 @@ export type GetProfileData = {
     url: '/user/profile';
 };
 
+export type GetProfileErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type GetProfileError = GetProfileErrors[keyof GetProfileErrors];
+
 export type GetProfileResponses = {
     /**
      * Current user's profile
@@ -904,6 +926,15 @@ export type UpdateProfileData = {
     query?: never;
     url: '/user/profile';
 };
+
+export type UpdateProfileErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
 
 export type UpdateProfileResponses = {
     /**
@@ -928,9 +959,9 @@ export type DeleteUserDataData = {
 
 export type DeleteUserDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteUserDataError = DeleteUserDataErrors[keyof DeleteUserDataErrors];
@@ -951,6 +982,15 @@ export type DeleteProfilePictureData = {
     url: '/user/profile/avatar';
 };
 
+export type DeleteProfilePictureErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type DeleteProfilePictureError = DeleteProfilePictureErrors[keyof DeleteProfilePictureErrors];
+
 export type DeleteProfilePictureResponses = {
     /**
      * Profile picture removed
@@ -966,6 +1006,15 @@ export type GetProfilePictureData = {
     query?: never;
     url: '/user/profile/avatar';
 };
+
+export type GetProfilePictureErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type GetProfilePictureError = GetProfilePictureErrors[keyof GetProfilePictureErrors];
 
 export type GetProfilePictureResponses = {
     /**
@@ -985,6 +1034,15 @@ export type UpdateProfilePictureData = {
     url: '/user/profile/avatar';
 };
 
+export type UpdateProfilePictureErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type UpdateProfilePictureError = UpdateProfilePictureErrors[keyof UpdateProfilePictureErrors];
+
 export type UpdateProfilePictureResponses = {
     /**
      * Profile picture updated
@@ -1003,9 +1061,9 @@ export type ListCapabilitiesData = {
 
 export type ListCapabilitiesErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListCapabilitiesError = ListCapabilitiesErrors[keyof ListCapabilitiesErrors];
@@ -1035,9 +1093,9 @@ export type ListTestDataData = {
 
 export type ListTestDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListTestDataError = ListTestDataErrors[keyof ListTestDataErrors];
@@ -1060,9 +1118,9 @@ export type CreateNewTestDataData = {
 
 export type CreateNewTestDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type CreateNewTestDataError = CreateNewTestDataErrors[keyof CreateNewTestDataErrors];
@@ -1087,9 +1145,9 @@ export type DeleteTestDataData = {
 
 export type DeleteTestDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteTestDataError = DeleteTestDataErrors[keyof DeleteTestDataErrors];
@@ -1119,9 +1177,9 @@ export type GetTestDataData = {
 
 export type GetTestDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetTestDataError = GetTestDataErrors[keyof GetTestDataErrors];
@@ -1146,9 +1204,9 @@ export type UpdateTestDataData = {
 
 export type UpdateTestDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type UpdateTestDataError = UpdateTestDataErrors[keyof UpdateTestDataErrors];
@@ -1173,9 +1231,9 @@ export type RestoreTestDataData = {
 
 export type RestoreTestDataErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type RestoreTestDataError = RestoreTestDataErrors[keyof RestoreTestDataErrors];
@@ -1205,9 +1263,9 @@ export type ListApplicationsData = {
 
 export type ListApplicationsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListApplicationsError = ListApplicationsErrors[keyof ListApplicationsErrors];
@@ -1230,9 +1288,9 @@ export type CreateNewApplicationData = {
 
 export type CreateNewApplicationErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type CreateNewApplicationError = CreateNewApplicationErrors[keyof CreateNewApplicationErrors];
@@ -1257,9 +1315,9 @@ export type DeleteApplicationData = {
 
 export type DeleteApplicationErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteApplicationError = DeleteApplicationErrors[keyof DeleteApplicationErrors];
@@ -1289,9 +1347,9 @@ export type GetApplicationData = {
 
 export type GetApplicationErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetApplicationError = GetApplicationErrors[keyof GetApplicationErrors];
@@ -1316,9 +1374,9 @@ export type RestoreApplicationData = {
 
 export type RestoreApplicationErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type RestoreApplicationError = RestoreApplicationErrors[keyof RestoreApplicationErrors];
@@ -1350,9 +1408,9 @@ export type ListStagesData = {
 
 export type ListStagesErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListStagesError = ListStagesErrors[keyof ListStagesErrors];
@@ -1377,9 +1435,9 @@ export type CreateNewStageData = {
 
 export type CreateNewStageErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type CreateNewStageError = CreateNewStageErrors[keyof CreateNewStageErrors];
@@ -1405,9 +1463,9 @@ export type DeleteStageData = {
 
 export type DeleteStageErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteStageError = DeleteStageErrors[keyof DeleteStageErrors];
@@ -1438,9 +1496,9 @@ export type GetStageData = {
 
 export type GetStageErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetStageError = GetStageErrors[keyof GetStageErrors];
@@ -1466,9 +1524,9 @@ export type RestoreStageData = {
 
 export type RestoreStageErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type RestoreStageError = RestoreStageErrors[keyof RestoreStageErrors];
@@ -1497,9 +1555,9 @@ export type ListDeploymentsData = {
 
 export type ListDeploymentsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListDeploymentsError = ListDeploymentsErrors[keyof ListDeploymentsErrors];
@@ -1525,9 +1583,9 @@ export type ReportDeploymentData = {
 
 export type ReportDeploymentErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ReportDeploymentError = ReportDeploymentErrors[keyof ReportDeploymentErrors];
@@ -1554,9 +1612,9 @@ export type GetDeploymentData = {
 
 export type GetDeploymentErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetDeploymentError = GetDeploymentErrors[keyof GetDeploymentErrors];
@@ -1589,9 +1647,9 @@ export type ListElementsData = {
 
 export type ListElementsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListElementsError = ListElementsErrors[keyof ListElementsErrors];
@@ -1617,9 +1675,9 @@ export type CreateNewElementData = {
 
 export type CreateNewElementErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type CreateNewElementError = CreateNewElementErrors[keyof CreateNewElementErrors];
@@ -1646,9 +1704,9 @@ export type DeleteElementData = {
 
 export type DeleteElementErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteElementError = DeleteElementErrors[keyof DeleteElementErrors];
@@ -1680,9 +1738,9 @@ export type GetElementData = {
 
 export type GetElementErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetElementError = GetElementErrors[keyof GetElementErrors];
@@ -1709,9 +1767,9 @@ export type UpdateElementData = {
 
 export type UpdateElementErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type UpdateElementError = UpdateElementErrors[keyof UpdateElementErrors];
@@ -1738,9 +1796,9 @@ export type RestoreElementData = {
 
 export type RestoreElementErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type RestoreElementError = RestoreElementErrors[keyof RestoreElementErrors];
@@ -1769,9 +1827,9 @@ export type PromoteElementData = {
 
 export type PromoteElementErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type PromoteElementError = PromoteElementErrors[keyof PromoteElementErrors];
@@ -1798,9 +1856,9 @@ export type DeleteElementScreenshotData = {
 
 export type DeleteElementScreenshotErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteElementScreenshotError = DeleteElementScreenshotErrors[keyof DeleteElementScreenshotErrors];
@@ -1827,9 +1885,9 @@ export type GetElementScreenshotData = {
 
 export type GetElementScreenshotErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetElementScreenshotError = GetElementScreenshotErrors[keyof GetElementScreenshotErrors];
@@ -1858,9 +1916,9 @@ export type UploadElementScreenshotData = {
 
 export type UploadElementScreenshotErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type UploadElementScreenshotError = UploadElementScreenshotErrors[keyof UploadElementScreenshotErrors];
@@ -1889,9 +1947,9 @@ export type ListTestRunsData = {
 
 export type ListTestRunsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListTestRunsError = ListTestRunsErrors[keyof ListTestRunsErrors];
@@ -1924,9 +1982,9 @@ export type ListTestPlansData = {
 
 export type ListTestPlansErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListTestPlansError = ListTestPlansErrors[keyof ListTestPlansErrors];
@@ -1952,9 +2010,9 @@ export type CreateNewTestPlanData = {
 
 export type CreateNewTestPlanErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type CreateNewTestPlanError = CreateNewTestPlanErrors[keyof CreateNewTestPlanErrors];
@@ -1981,9 +2039,9 @@ export type DeleteTestPlanData = {
 
 export type DeleteTestPlanErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DeleteTestPlanError = DeleteTestPlanErrors[keyof DeleteTestPlanErrors];
@@ -2015,9 +2073,9 @@ export type GetTestPlanData = {
 
 export type GetTestPlanErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetTestPlanError = GetTestPlanErrors[keyof GetTestPlanErrors];
@@ -2044,9 +2102,9 @@ export type RestoreTestPlanData = {
 
 export type RestoreTestPlanErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type RestoreTestPlanError = RestoreTestPlanErrors[keyof RestoreTestPlanErrors];
@@ -2075,9 +2133,9 @@ export type PromoteTestPlanData = {
 
 export type PromoteTestPlanErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type PromoteTestPlanError = PromoteTestPlanErrors[keyof PromoteTestPlanErrors];
@@ -2107,9 +2165,9 @@ export type GetActionsData = {
 
 export type GetActionsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetActionsError = GetActionsErrors[keyof GetActionsErrors];
@@ -2136,9 +2194,9 @@ export type GetTestRunStatisticsData = {
 
 export type GetTestRunStatisticsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetTestRunStatisticsError = GetTestRunStatisticsErrors[keyof GetTestRunStatisticsErrors];
@@ -2168,9 +2226,9 @@ export type GetTestRunHistoryData = {
 
 export type GetTestRunHistoryErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetTestRunHistoryError = GetTestRunHistoryErrors[keyof GetTestRunHistoryErrors];
@@ -2197,9 +2255,9 @@ export type GetTestRunData = {
 
 export type GetTestRunErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetTestRunError = GetTestRunErrors[keyof GetTestRunErrors];
@@ -2226,9 +2284,9 @@ export type PrintTestRunData = {
 
 export type PrintTestRunErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type PrintTestRunError = PrintTestRunErrors[keyof PrintTestRunErrors];
@@ -2258,9 +2316,9 @@ export type ListBrowserResultsData = {
 
 export type ListBrowserResultsErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListBrowserResultsError = ListBrowserResultsErrors[keyof ListBrowserResultsErrors];
@@ -2288,9 +2346,9 @@ export type GetBrowserResultInTestRunData = {
 
 export type GetBrowserResultInTestRunErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetBrowserResultInTestRunError = GetBrowserResultInTestRunErrors[keyof GetBrowserResultInTestRunErrors];
@@ -2318,9 +2376,9 @@ export type PrintTestSetResultInTestRunData = {
 
 export type PrintTestSetResultInTestRunErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type PrintTestSetResultInTestRunError = PrintTestSetResultInTestRunErrors[keyof PrintTestSetResultInTestRunErrors];
@@ -2351,9 +2409,9 @@ export type ListPathResultsInTestSetData = {
 
 export type ListPathResultsInTestSetErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListPathResultsInTestSetError = ListPathResultsInTestSetErrors[keyof ListPathResultsInTestSetErrors];
@@ -2382,9 +2440,9 @@ export type GetPathResultInTestSetData = {
 
 export type GetPathResultInTestSetErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type GetPathResultInTestSetError = GetPathResultInTestSetErrors[keyof GetPathResultInTestSetErrors];
@@ -2413,9 +2471,9 @@ export type PrintPathResultInTestSetData = {
 
 export type PrintPathResultInTestSetErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type PrintPathResultInTestSetError = PrintPathResultInTestSetErrors[keyof PrintPathResultInTestSetErrors];
@@ -2444,9 +2502,9 @@ export type ListActionResultsChainInTestPathData = {
 
 export type ListActionResultsChainInTestPathErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListActionResultsChainInTestPathError = ListActionResultsChainInTestPathErrors[keyof ListActionResultsChainInTestPathErrors];
@@ -2476,9 +2534,9 @@ export type DownloadActionResultScreenshotInTestPathData = {
 
 export type DownloadActionResultScreenshotInTestPathErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DownloadActionResultScreenshotInTestPathError = DownloadActionResultScreenshotInTestPathErrors[keyof DownloadActionResultScreenshotInTestPathErrors];
@@ -2510,9 +2568,9 @@ export type ListArtifactsInTestPathData = {
 
 export type ListArtifactsInTestPathErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type ListArtifactsInTestPathError = ListArtifactsInTestPathErrors[keyof ListArtifactsInTestPathErrors];
@@ -2542,9 +2600,9 @@ export type DownloadArtifactInTestPathData = {
 
 export type DownloadArtifactInTestPathErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type DownloadArtifactInTestPathError = DownloadArtifactInTestPathErrors[keyof DownloadArtifactInTestPathErrors];
@@ -2567,13 +2625,13 @@ export type RunTestData = {
 
 export type RunTestErrors = {
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    400: Array<ValidationError>;
+    400: Problem;
     /**
-     * Error response
+     * RFC 9457 error response for REST resources
      */
-    default: Array<ValidationError>;
+    default: Problem;
 };
 
 export type RunTestError = RunTestErrors[keyof RunTestErrors];

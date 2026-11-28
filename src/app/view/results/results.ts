@@ -4,8 +4,8 @@ import { PreviewFacade } from '../../services/preview-facade';
 import { Outcome } from '../../shared/component/outcome';
 
 @Component({imports:[RouterLink,Outcome],template:`
-<section class="panel result-list"><div class="panel-heading"><div><small>EXECUTION HISTORY</small><h1>Test results</h1></div>
-<label>Search ID<input type="search" #search (input)="filter(search.value)"></label></div>
+<section class="panel result-list"><div class="panel-heading clr-row clr-no-gutters"><div class="clr-col-12 clr-col-sm"><small>EXECUTION HISTORY</small><h1>Test results</h1></div>
+<label class="clr-col-12 clr-col-sm-auto">Search ID<input type="search" #search (input)="filter(search.value)"></label></div>
 <p>Test plan run results for the selected application and stage. Times in UTC.</p>
 <table class="table"><thead><tr><th>ID</th><th>Label</th><th>Result</th><th [attr.aria-sort]="descending()?'descending':'ascending'"><button (click)="sort()">Timestamp {{descending()?'↓':'↑'}}</button></th><th>Application / Stage</th><th>Actions</th></tr></thead>
 <tbody>@for(row of visible();track row.id){<tr><td>{{row.id}}</td><td>{{row.plan}}</td><td><app-outcome [passed]="row.passed"/></td><td>{{row.timestamp}}</td><td>Test App / Test stage</td>

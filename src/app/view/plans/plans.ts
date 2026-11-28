@@ -1,25 +1,125 @@
-import { Component, inject, signal } from '@angular/core';
-import { ClrDropdownModule } from '@clr/angular';
-import { RouterLink } from '@angular/router';
-import { PreviewFacade } from '../../services/preview-facade';
-import { RunDialog } from './run-dialog';
+import { applicationIcon, ClarityIcons, ClrIcon, layersIcon } from '@clr/angular/icon';
+import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
+import { ClrButtonGroupModule } from '@clr/angular/button';
+import { ClrDatagridModule } from '@clr/angular/data/datagrid';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DataManagement } from '../../services/data-management';
 
-@Component({imports:[RunDialog,ClrDropdownModule,RouterLink],template:`
-<small>CATALOGUE</small><h1>Data management</h1><p>Maintain elements, reusable test data, deployments and test plans for the selected context.</p>
-<div class="sections"><strong>Test plans</strong><button disabled>Elements</button><button disabled>Test data</button><button disabled>Deployments</button></div>
-<section class="panel"><div class="panel-heading"><div><h2>Available test plans</h2><p>Test plans for Test App / Test stage.</p></div><div>
-<button class="btn btn-sm" [attr.aria-pressed]="!retired()" (click)="retired.set(false)">Active</button>
-<button class="btn btn-sm" [attr.aria-pressed]="retired()" (click)="retired.set(true)">Retired</button></div></div>
-<table class="table"><thead><tr><th>ID</th><th>Label</th><th>State</th><th>Actions</th></tr></thead><tbody>
-@for (plan of plans; track plan.id) {@if(plan.retired === retired()){
-<tr><td>{{plan.id}}</td><td>{{plan.name}}</td><td>{{plan.retired?'Retired':'Active'}}</td>
-<td><clr-dropdown><button type="button" class="btn btn-sm" #opener [attr.aria-label]="'Actions for '+plan.name" clrDropdownTrigger>Actions ▾</button>
-<clr-dropdown-menu *clrIfOpen clrPosition="bottom-right">
-@if (!plan.retired){<button type="button" clrDropdownItem (click)="dialog.open(plan,opener)">Run test plan</button>
-<a clrDropdownItem [routerLink]="['/preview/model',plan.id]">Open modeller</a>}
-<button type="button" clrDropdownItem [clrDisabled]="true">{{plan.retired?'Restore':'Retire'}} (unavailable)</button></clr-dropdown-menu></clr-dropdown></td></tr>
-}}</tbody></table></section><app-run-dialog #dialog/>`})
+ClarityIcons.addIcons(applicationIcon, layersIcon);
+
+type Row = { id: number; label?: string; name?: string; retired?: boolean; [key: string]: unknown };
+const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
+
+@Component({
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule],
+  templateUrl: './plans.html',
+  styleUrl: './plans.css',
+})
 export class Plans {
-  readonly plans = inject(PreviewFacade).previewPlans();
-  readonly retired = signal(false);
+  private readonly api = inject(DataManagement);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private loadSequence = 0;
+  private applicationsLoaded = false;
+  private stagesForApplication: number | null = null;
+  readonly collapsedApplication = signal<number | null>(null);
+  readonly sections = [
+    {key: 'elements', label: 'Elements'}, {key: 'plans', label: 'Test plans'},
+    {key: 'test-data', label: 'Shared test data'}, {key: 'deployments', label: 'Deployments'},
+  ] as const;
+  readonly applications = signal<Row[]>([]);
+  readonly stages = signal<Row[]>([]);
+  readonly rows = signal<Row[]>([]);
+  readonly search = signal('');
+  readonly statusFilter = signal('all');
+  readonly visibleRows = computed(() => {
+    const query = this.search().trim().toLocaleLowerCase();
+    const status = this.statusFilter();
+    return this.rows().filter(row => {
+      const matchesSearch = [row.id, row.label, row.name, row.type, row.locatorString, row.version, row.deployedAt]
+        .some(value => value != null && String(value).toLocaleLowerCase().includes(query));
+      const matchesStatus = status === 'all' || (status === 'retired' ? row.retired === true : row.retired === false);
+      return matchesSearch && matchesStatus;
+    });
+  });
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly applicationId = computed(() => Number(this.params().get('applicationId')) || null);
+  readonly stageId = computed(() => Number(this.params().get('stageId')) || null);
+  readonly section = computed(() => this.params().get('section') ?? 'elements');
+  readonly recordId = computed(() => Number(this.params().get('recordId')) || null);
+
+  constructor() { effect(() => { void this.load(); }); }
+  async load() {
+    const sequence = ++this.loadSequence;
+    const application = this.applicationId();
+    const stage = this.stageId();
+    const section = this.section();
+    this.loading.set(true); this.error.set('');
+    this.rows.set([]);
+    try {
+      if (!this.applicationsLoaded) {
+        const applications = await this.api.applications() as Row[];
+        if (sequence !== this.loadSequence) return;
+        this.applications.set(sortRows(applications));
+        this.applicationsLoaded = true;
+      }
+      if (application !== this.stagesForApplication) {
+        this.stages.set([]);
+        this.stagesForApplication = null;
+      }
+      if (!application) return;
+      if (this.stagesForApplication !== application) {
+        const stages = await this.api.stages(application) as Row[];
+        if (sequence !== this.loadSequence) return;
+        this.stages.set(sortRows(stages));
+        this.stagesForApplication = application;
+      }
+      if (!stage) return;
+      const rows = await this.loadSection(application, stage, section) as Row[];
+      if (sequence === this.loadSequence) this.rows.set(sortRows(rows));
+    } catch {
+      if (sequence === this.loadSequence) this.error.set('The catalogue could not be loaded.');
+    } finally {
+      if (sequence === this.loadSequence) this.loading.set(false);
+    }
+  }
+  private loadSection(application: number, stage: number, section: string) {
+    switch (section) {
+      case 'elements': return this.api.elements(application, stage);
+      case 'plans': return this.api.plans(application, stage);
+      case 'deployments': return this.api.deployments(application, stage);
+      default: return this.api.testData();
+    }
+  }
+  url(section: string, record?: number) {
+    const base = ['/data/applications', this.applicationId(), 'stages', this.stageId(), section];
+    return record === undefined ? base : [...base, record];
+  }
+  isExpanded(id: number) { return this.applicationId() === id && this.collapsedApplication() !== id; }
+  setExpanded(id: number, expanded: boolean) {
+    if (expanded && this.applicationId() !== id) {
+      this.collapsedApplication.set(null);
+      void this.router.navigate(['/data/applications', id]);
+    } else {
+      this.collapsedApplication.set(expanded ? null : id);
+    }
+  }
+  selectApplication(id: number) {
+    if (this.applicationId() === id) {
+      this.collapsedApplication.set(this.isExpanded(id) ? id : null);
+      return;
+    }
+    this.collapsedApplication.set(null);
+    void this.router.navigate(['/data/applications', id]);
+  }
+  selectStage(id: number) { void this.router.navigate(['/data/applications', this.applicationId(), 'stages', id, this.section()]); }
+  selectSection(section: string) {
+    this.search.set('');
+    this.statusFilter.set('all');
+    void this.router.navigate(this.url(section));
+  }
 }

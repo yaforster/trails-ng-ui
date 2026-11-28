@@ -1,19 +1,24 @@
-import { Routes } from '@angular/router';
+import { defaultUrlMatcher, Routes, UrlMatcher } from '@angular/router';
 import { Login } from './view/login/login';
-import { Workspace } from './view/workspace';
 import { Plans } from './view/plans/plans';
-import { Modeller } from './view/modeller/modeller';
-import { Results } from './view/results/results';
-import { ResultDetail } from './view/results/result-detail';
+
+// Share one route instance so expanding the tree preserves its buttons and keyboard focus.
+const matchCatalogue: UrlMatcher = (segments, group) => {
+  for (const path of [
+    'data',
+    'data/applications/:applicationId',
+    'data/applications/:applicationId/stages/:stageId/:section',
+    'data/applications/:applicationId/stages/:stageId/:section/:recordId',
+  ]) {
+    const match = defaultUrlMatcher(segments, group, { path, pathMatch: 'full' });
+    if (match) return match;
+  }
+  return null;
+};
 
 export const routes: Routes = [
-  { path:'', pathMatch:'full', redirectTo:'login' },
+  { path:'', pathMatch:'full', redirectTo:'data' },
   { path:'login', component:Login },
-  { path:'live', component:Login, data:{ live:true } },
-  { path:'preview', component:Workspace, children:[
-    { path:'', pathMatch:'full', redirectTo:'plans' },
-    { path:'plans', component:Plans }, { path:'model/:planId', component:Modeller },
-    { path:'results', component:Results }, { path:'results/:id', component:ResultDetail },
-  ] },
-  { path:'**', redirectTo:'login' },
+  { matcher: matchCatalogue, component: Plans },
+  { path:'**', redirectTo:'data' },
 ];

@@ -48,6 +48,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserProfile'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
     put:
       summary: Replace current user's profile
       operationId: updateProfile
@@ -68,6 +70,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserProfile'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
 
   /user/profile/{userId}:
     delete:
@@ -108,6 +112,8 @@ paths:
               schema:
                 type: string
                 format: binary
+        default:
+          $ref: '#/components/responses/ErrorResponse'
     put:
       summary: Upload or replace current user's profile picture
       operationId: updateProfilePicture
@@ -133,6 +139,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProfilePictureResource'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
     delete:
       summary: Remove current user's profile picture
       operationId: deleteProfilePicture
@@ -143,6 +151,8 @@ paths:
       responses:
         '204':
           description: Profile picture removed
+        default:
+          $ref: '#/components/responses/ErrorResponse'
 
   /api/capabilities:
     get:
@@ -1460,20 +1470,47 @@ components:
 
   responses:
     ErrorResponse:
-      description: Error response
+      description: RFC 9457 error response for REST resources
       content:
-        application/json:
-          schema:
-            type: array
-            items:
-              $ref: '#/components/schemas/ValidationError'
         application/problem+json:
           schema:
-            type: array
-            items:
-              $ref: '#/components/schemas/ValidationError'
+            $ref: '#/components/schemas/Problem'
 
   schemas:
+    Problem:
+      type: object
+      description: Safe RFC 9457 problem details with Trails extensions.
+      required:
+        - type
+        - title
+        - status
+        - category
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        category:
+          type: string
+          enum:
+            - USER_INPUT
+            - ACCESS
+            - NOT_FOUND
+            - CONFLICT
+            - PROTOCOL
+            - SERVER
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+
     Links:
       type: object
       additionalProperties:

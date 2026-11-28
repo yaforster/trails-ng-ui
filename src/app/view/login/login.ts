@@ -5,7 +5,7 @@ import type { Access } from '../../shared/domain/workspace';
 import { ClrInputModule } from '@clr/angular';
 
 @Component({imports:[RouterLink,ClrInputModule],template:`
-  <main class="login-wrapper landing"><section class="login"><div class="login-body">
+  <main class="login-wrapper landing clr-row clr-no-gutters"><section class="login clr-col-12 clr-col-md-6 clr-col-lg-4"><div class="login-body">
     <small>{{live ? 'LIVE SERVICE' : 'TRAILS / WORKSPACE ACCESS'}}</small>
     @if (!live || state() === 'protected') {
       <h1 class="title">Sign in to Trails</h1><p>Provider sign-in is unavailable in this release.</p>

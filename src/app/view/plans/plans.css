@@ -1,0 +1,27 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.data-management { flex: 1; min-height: 0; }
+:host > h1 { margin: 0 0 var(--layout-gap); }
+.tree-column, .tree-panel, .catalogue-content { display: flex; flex-direction: column; min-height: 0; }
+.tree-panel { flex: 1; margin: 0; }
+.tree-scroll { overflow: auto; min-height: 0; }
+.catalogue-content { padding: 0; }
+.catalogue-content > .panel { flex: 1; min-height: 0; margin: 0; overflow: auto; }
+.data-management > .tree-column { padding-inline-end: var(--layout-gap); }
+
+@media (max-width: 767.98px) {
+  :host { height: auto; min-height: 100%; }
+  .data-management { flex-direction: column; gap: var(--layout-gap); }
+  .data-management > .tree-column { padding-inline-end: 0; }
+  .tree-scroll { max-height: 50dvh; }
+  .catalogue-content > .panel { overflow: visible; }
+}
+
+.clr-treenode-link { cursor: pointer; }
+
+.section-tabs { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--layout-gap); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--layout-gap); margin-bottom: var(--space-sm); }
