@@ -1,4 +1,5 @@
-import { applicationIcon, ClarityIcons, ClrIcon, layersIcon } from '@clr/angular/icon';
+import { applicationIcon, archiveIcon, ClarityIcons, ClrIcon, eyeIcon, layersIcon, playIcon, plusIcon, unarchiveIcon } from '@clr/angular/icon';
+import { LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft } from '@lucide/angular';
 import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
 import { ClrButtonGroupModule } from '@clr/angular/button';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
@@ -7,13 +8,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DataManagement } from '../../services/data-management';
 
-ClarityIcons.addIcons(applicationIcon, layersIcon);
+ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
 
 type Row = { id: number; label?: string; name?: string; retired?: boolean; [key: string]: unknown };
 const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule],
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -50,6 +51,14 @@ export class Plans {
   readonly applicationId = computed(() => Number(this.params().get('applicationId')) || null);
   readonly stageId = computed(() => Number(this.params().get('stageId')) || null);
   readonly section = computed(() => this.params().get('section') ?? 'elements');
+  readonly addLabel = computed(() => {
+    switch (this.section()) {
+      case 'plans': return 'Add test plan';
+      case 'test-data': return 'Add test data set';
+      case 'deployments': return 'Add deployment';
+      default: return 'Add element';
+    }
+  });
   readonly recordId = computed(() => Number(this.params().get('recordId')) || null);
 
   constructor() { effect(() => { void this.load(); }); }

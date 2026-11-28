@@ -24,4 +24,7 @@
 .clr-treenode-link { cursor: pointer; }
 
 .section-tabs { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--layout-gap); }
+.card-toolbar { align-items: flex-start; column-gap: var(--layout-gap); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--layout-gap); margin-bottom: var(--space-sm); }
+.action-buttons { display: flex; justify-content: flex-end; gap: var(--space-xs); min-width: max-content; }
+.action-buttons .btn { flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; }

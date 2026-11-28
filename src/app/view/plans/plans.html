@@ -30,7 +30,8 @@
     </div>
     <div class="catalogue-content clr-col-12 clr-col-md-8" [attr.aria-busy]="loading()">
       <section class="panel">
-        <nav class="section-tabs" aria-label="Data type">
+        <div class="card-toolbar clr-row clr-no-gutters">
+        <nav class="section-tabs clr-col" aria-label="Data type">
           <clr-button-group>
           @for (item of sections; track item.key) {
             <clr-button type="button" [class]="section() === item.key ? 'btn btn-primary' : 'btn'"
@@ -38,6 +39,13 @@
           }
           </clr-button-group>
         </nav>
+        <div class="clr-col-auto">
+          <button type="button" class="btn btn-success btn-icon" [disabled]="!stageId()"
+            [attr.aria-label]="addLabel()" [title]="addLabel()">
+            <clr-icon shape="plus" aria-hidden="true" />
+          </button>
+        </div>
+        </div>
         @if (stageId()) {
           <div class="filters">
             <label>Search
@@ -58,14 +66,74 @@
             <clr-dg-column>ID</clr-dg-column>
             <clr-dg-column>{{section() === 'deployments' ? 'Version' : 'Label'}}</clr-dg-column>
             <clr-dg-column>{{section() === 'deployments' ? 'Deployed at' : 'Status'}}</clr-dg-column>
-            <clr-dg-column>Details</clr-dg-column>
+            @if (section() !== 'deployments') { <clr-dg-column>Actions</clr-dg-column> }
             <clr-dg-placeholder>No records found.</clr-dg-placeholder>
             @for (row of visibleRows(); track row.id) {
               <clr-dg-row [class.selected]="row.id === recordId()">
                 <clr-dg-cell>{{row.id}}</clr-dg-cell>
                 <clr-dg-cell>{{section() === 'deployments' ? (row.version ?? '—') : (row.label ?? row.name ?? '—')}}</clr-dg-cell>
                 <clr-dg-cell>{{section() === 'deployments' ? (row.deployedAt ?? '—') : (row.retired === true ? 'Retired' : row.retired === false ? 'Active' : '—')}}</clr-dg-cell>
-                <clr-dg-cell><a [routerLink]="url(section(), row.id)">Select</a></clr-dg-cell>
+                @if (section() !== 'deployments') {
+                <clr-dg-cell class="actions-cell">
+                  <div class="action-buttons">
+                  @if (section() === 'elements' || section() === 'plans' || section() === 'test-data') {
+                    @if (section() === 'plans') {
+                      <button type="button" class="btn btn-sm btn-success btn-icon"
+                        [attr.aria-label]="'Run test plan ' + row.id" title="Run test plan">
+                        <clr-icon shape="play" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'View graph for test plan ' + row.id" title="View graph">
+                        <svg lucideDiagramFlowHorizontal [size]="16" aria-hidden="true"></svg>
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'View statistics for test plan ' + row.id" title="View statistics">
+                        <svg lucideChartPie [size]="16" aria-hidden="true"></svg>
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'Transport test plan ' + row.id" title="Transport test plan">
+                        <svg lucidePackageArrowBendUpLeft [size]="16" aria-hidden="true"></svg>
+                      </button>
+                    }
+                    @if (section() === 'elements') {
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'View element ' + row.id" title="View element">
+                        <clr-icon shape="eye" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'Transport element ' + row.id" title="Transport element">
+                        <svg lucidePackageArrowBendUpLeft [size]="16" aria-hidden="true"></svg>
+                      </button>
+                    }
+                    @if (section() === 'test-data') {
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'View test data ' + row.id" title="View test data">
+                        <clr-icon shape="eye" aria-hidden="true" />
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'Transport test data ' + row.id" title="Transport test data">
+                        <svg lucidePackageArrowBendUpLeft [size]="16" aria-hidden="true"></svg>
+                      </button>
+                    }
+                    @if (section() !== 'test-data' && row.retired !== true) {
+                      <button type="button" class="btn btn-sm btn-danger btn-icon"
+                        [attr.aria-label]="'Retire ' + (section() === 'elements' ? 'element ' : 'test plan ') + row.id"
+                        [title]="section() === 'elements' ? 'Retire element' : 'Retire test plan'">
+                        <clr-icon shape="archive" aria-hidden="true" />
+                      </button>
+                    } @else if (section() !== 'test-data' && row.retired === true) {
+                      <button type="button" class="btn btn-sm btn-success btn-icon"
+                        [attr.aria-label]="'Restore ' + (section() === 'elements' ? 'element ' : 'test plan ') + row.id"
+                        [title]="section() === 'elements' ? 'Restore element' : 'Restore test plan'">
+                        <clr-icon shape="unarchive" aria-hidden="true" />
+                      </button>
+                    }
+                  } @else {
+                    <a [routerLink]="url(section(), row.id)">Select</a>
+                  }
+                  </div>
+                </clr-dg-cell>
+                }
               </clr-dg-row>
             }
           </clr-datagrid>
