@@ -7,6 +7,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DataManagement } from '../../services/data-management';
+import { ElementDetails } from './element-details';
 
 ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
 
@@ -14,7 +15,7 @@ type Row = { id: number; label?: string; name?: string; retired?: boolean; [key:
 const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft],
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -35,14 +36,15 @@ export class Plans {
   readonly stages = signal<Row[]>([]);
   readonly rows = signal<Row[]>([]);
   readonly search = signal('');
-  readonly statusFilter = signal('all');
+  readonly statusFilter = signal('active');
   readonly visibleRows = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     const status = this.statusFilter();
     return this.rows().filter(row => {
       const matchesSearch = [row.id, row.label, row.name, row.type, row.locatorString, row.version, row.deployedAt]
         .some(value => value != null && String(value).toLocaleLowerCase().includes(query));
-      const matchesStatus = status === 'all' || (status === 'retired' ? row.retired === true : row.retired === false);
+      const matchesStatus = this.section() === 'deployments' || status === 'all' ||
+        (status === 'retired' ? row.retired === true : row.retired !== true);
       return matchesSearch && matchesStatus;
     });
   });
@@ -128,7 +130,7 @@ export class Plans {
   selectStage(id: number) { void this.router.navigate(['/data/applications', this.applicationId(), 'stages', id, this.section()]); }
   selectSection(section: string) {
     this.search.set('');
-    this.statusFilter.set('all');
+    this.statusFilter.set('active');
     void this.router.navigate(this.url(section));
   }
 }
