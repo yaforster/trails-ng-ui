@@ -3,11 +3,13 @@ import { LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLe
 import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
 import { ClrButtonGroupModule } from '@clr/angular/button';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DataManagement } from '../../services/data-management';
 import { ElementDetails } from './element-details';
+import { RunDialog } from './run-dialog';
+import { TestPlanExecution } from '../../services/test-plan-execution';
 
 ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
 
@@ -15,7 +17,7 @@ type Row = { id: number; label?: string; name?: string; retired?: boolean; [key:
 const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails],
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, RunDialog],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -35,6 +37,8 @@ export class Plans {
   readonly applications = signal<Row[]>([]);
   readonly stages = signal<Row[]>([]);
   readonly rows = signal<Row[]>([]);
+  readonly runDialog = viewChild.required(RunDialog);
+  readonly execution = inject(TestPlanExecution);
   readonly search = signal('');
   readonly statusFilter = signal('active');
   readonly visibleRows = computed(() => {
@@ -132,5 +136,8 @@ export class Plans {
     this.search.set('');
     this.statusFilter.set('active');
     void this.router.navigate(this.url(section));
+  }
+  openRun(row: Row, event: MouseEvent): void {
+    this.runDialog().open({ id: row.id, label: row.label ?? 'Test plan ' + row.id }, event.currentTarget as HTMLElement);
   }
 }

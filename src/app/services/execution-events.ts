@@ -2,7 +2,6 @@ import { inject, Injectable } from '@angular/core';
 import { ApiFailure, ApiTransport } from './api-transport';
 import { LiveAdapter } from './live-adapter';
 import { trustedServiceLink } from '../shared/util/service-endpoint';
-import { ApiErrorRouter } from './global-exception-handler';
 
 export type ExecutionEvent =
   | {kind:'started'; executionId:string; links?: Readonly<Record<string,string>>}
@@ -60,7 +59,6 @@ function eventPayload(raw: string, executionId: string, service: string): Execut
 export class ExecutionEvents {
   private readonly transport = inject(ApiTransport);
   private readonly live = inject(LiveAdapter);
-  private readonly errorRouter = inject(ApiErrorRouter);
 
   async *follow(executionId: string, href: string, signal: AbortSignal): AsyncGenerator<ExecutionEvent> {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(executionId))
@@ -90,7 +88,6 @@ export class ExecutionEvents {
               const event = eventPayload(frame,executionId,service);
               if (!event || event.kind === 'started' && started) continue;
               if (event.kind === 'started') started = true;
-              if (event.kind === 'failed') await this.errorRouter.handle(new ApiFailure('technical'));
               yield event;
               if (event.kind !== 'started') return;
             }
@@ -101,13 +98,11 @@ export class ExecutionEvents {
       } catch (error) {
         if (signal.aborted) return;
         if (!(error instanceof ApiFailure) || error.kind === 'network') continue;
-        await this.errorRouter.handle(error);
         throw error;
       }
     }
     if (!signal.aborted) {
       const error = new ApiFailure('network');
-      await this.errorRouter.handle(error);
       throw error;
     }
   }

@@ -1,4 +1,16 @@
 <h1>Data management</h1>
+<div class="run-notifications">
+@for (notice of execution.notices(); track notice.id) {
+  <div class="run-notification alert" [class.alert-info]="notice.kind === 'info'"
+    [class.alert-success]="notice.kind === 'success'" [class.alert-warning]="notice.kind === 'warning'"
+    [class.alert-danger]="notice.kind === 'danger'" role="status">
+    <span>{{notice.message}} ({{notice.id}})</span>
+    <button type="button" class="notification-close" aria-label="Dismiss notification"
+      (click)="execution.dismiss(notice.id)">×</button>
+  </div>
+}
+</div>
+<app-run-dialog />
 @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p><button class="btn btn-primary" (click)="load()">Retry</button> }
 
 
@@ -79,7 +91,7 @@
                   @if (section() === 'elements' || section() === 'plans' || section() === 'test-data') {
                     @if (section() === 'plans') {
                       <button type="button" class="btn btn-sm btn-success btn-icon"
-                        [attr.aria-label]="'Run test plan ' + row.id" title="Run test plan">
+                        [attr.aria-label]="'Run test plan ' + row.id" title="Run test plan" (click)="openRun(row, $event)">
                         <clr-icon shape="play" aria-hidden="true" />
                       </button>
                       <button type="button" class="btn btn-sm btn-primary btn-icon"

@@ -1,0 +1,4 @@
+.browser-choices { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--layout-gap) 0; }
+.browser-button { flex: 1 1 6rem; height: auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); padding: var(--space-md); }
+.browser-button img { width: 32px; height: 32px; object-fit: contain; }
+.email-entry { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-sm); margin-top: var(--space-sm); }

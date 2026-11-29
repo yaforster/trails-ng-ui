@@ -1,27 +1,88 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ClrModalModule } from '@clr/angular';
-import type { Plan } from '../../shared/domain/workspace';
+import { Browser, type Browser as BrowserValue } from '../../generated/hateoas/types.gen';
+import { TestPlanExecution } from '../../services/test-plan-execution';
+import { normalizeRecipientEmail, recipientEmailError } from './completion-email';
 
-@Component({selector:'app-run-dialog',imports:[ClrModalModule],template:`
-<clr-modal [clrModalOpen]="opened()" (clrModalOpenChange)="change($event)" [clrModalSkipAnimation]="true">
-<h2 class="modal-title">Run test plan</h2><div class="modal-body">
-<small>EXECUTION / CONFIGURATION</small><h3>{{plan()?.name}}</h3><p>Select the browsers for this execution.</p>
-<fieldset class="controls clr-row clr-no-gutters"><legend class="clr-col-12">Browsers</legend><label class="clr-col-auto"><input type="checkbox"> Edge</label>
-<label class="clr-col-auto"><input type="checkbox"> Firefox</label><label class="clr-col-auto"><input type="checkbox"> Chrome</label></fieldset>
-<fieldset><legend>Completion notification</legend><label><input type="checkbox"> Email test results after completion</label></fieldset>
-<p>Preview only. No test runs or emails will be sent.</p></div>
-<div class="modal-footer"><button type="button" class="btn btn-outline" (click)="change(false)">Cancel</button>
-<button type="button" class="btn btn-primary" disabled>Start test run</button></div></clr-modal>`})
+@Component({
+  selector: 'app-run-dialog',
+  imports: [ClrModalModule],
+  templateUrl: './run-dialog.html',
+  styleUrl: './run-dialog.css',
+})
 export class RunDialog {
-  readonly plan = signal<Plan|null>(null);
-  readonly opened = signal(false);
+  private readonly execution = inject(TestPlanExecution);
   private opener?: HTMLElement;
-  open(plan:Plan, opener:HTMLElement) {
-    this.plan.set(plan); this.opener=opener;
+  readonly browsers = Object.values(Browser);
+  readonly plan = signal<{ id: number; label: string } | null>(null);
+  readonly opened = signal(false);
+  readonly selected = signal<BrowserValue[]>([]);
+  readonly emailEnabled = signal(false);
+  readonly email = signal('');
+  readonly recipients = signal<string[]>([]);
+  readonly emailError = signal('');
+  readonly error = signal('');
+  readonly pending = signal(false);
+  readonly canRun = computed(() => !this.pending() && this.selected().length > 0 &&
+    (!this.emailEnabled() || !recipientEmailError(this.recipients())));
+
+  open(plan: { id: number; label: string }, opener: HTMLElement): void {
+    this.plan.set(plan);
+    this.opener = opener;
+    this.selected.set([]);
+    this.emailEnabled.set(false);
+    this.email.set('');
+    this.recipients.set([]);
+    this.emailError.set('');
+    this.error.set('');
     this.opened.set(true);
   }
-  change(open:boolean) {
+
+  change(open: boolean): void {
+    if (this.pending()) return;
     this.opened.set(open);
-    if (!open) requestAnimationFrame(()=>this.opener?.focus());
+    if (!open) requestAnimationFrame(() => this.opener?.focus());
+  }
+
+  toggleBrowser(browser: BrowserValue): void {
+    this.selected.update(selected => selected.includes(browser)
+      ? selected.filter(item => item !== browser) : [...selected, browser]);
+  }
+
+  addEmail(): void {
+    const value = this.email().trim();
+    const error = recipientEmailError([...this.recipients(), value]);
+    if (error) {
+      this.emailError.set(error);
+      return;
+    }
+    this.recipients.update(items => [...items, normalizeRecipientEmail(value)]);
+    this.email.set('');
+    this.emailError.set('');
+  }
+
+  removeEmail(email: string): void {
+    this.recipients.update(items => items.filter(item => item !== email));
+  }
+
+  async run(): Promise<void> {
+    const plan = this.plan();
+    if (!plan || !this.canRun()) return;
+    this.pending.set(true);
+    this.error.set('');
+    try {
+      await this.execution.start({
+        testPlanID: plan.id,
+        browsersToTest: this.selected(),
+        ...(this.emailEnabled() ? {
+          completionNotification: { emailEnabled: true, recipientEmails: this.recipients() },
+        } : {}),
+      });
+      this.pending.set(false);
+      this.change(false);
+    } catch {
+      this.error.set('The test run could not be started. Please try again.');
+      this.pending.set(false);
+    }
   }
 }
