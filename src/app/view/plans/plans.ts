@@ -5,19 +5,22 @@ import { ClrButtonGroupModule } from '@clr/angular/button';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 import { DataManagement } from '../../services/data-management';
 import { ElementDetails } from './element-details';
 import { RunDialog } from './run-dialog';
 import { TestPlanExecution } from '../../services/test-plan-execution';
+import { WorkspaceContext } from '../../services/workspace-context';
+import { DatePipe } from '@angular/common';
 
 ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
 
-type Row = { id: number; label?: string; name?: string; retired?: boolean; [key: string]: unknown };
+type Row = { id: number; label?: string; name?: string; retired?: boolean; timestamp?: string; [key: string]: unknown };
 const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, RunDialog],
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, RunDialog, DatePipe],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -26,6 +29,12 @@ export class Plans {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly routeUrl = toSignal(this.router.events.pipe(
+    filter(event => event instanceof NavigationEnd),
+    map(() => this.router.url),
+    startWith(this.router.url),
+  ), { initialValue: this.router.url });
+  readonly resultsView = computed(() => this.routeUrl().startsWith('/test-results'));
   private loadSequence = 0;
   private applicationsLoaded = false;
   private stagesForApplication: number | null = null;
@@ -39,18 +48,22 @@ export class Plans {
   readonly rows = signal<Row[]>([]);
   readonly runDialog = viewChild.required(RunDialog);
   readonly execution = inject(TestPlanExecution);
+  private readonly context = inject(WorkspaceContext);
   readonly search = signal('');
   readonly statusFilter = signal('active');
   readonly visibleRows = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     const status = this.statusFilter();
-    return this.rows().filter(row => {
-      const matchesSearch = [row.id, row.label, row.name, row.type, row.locatorString, row.version, row.deployedAt]
+    const rows = this.rows().filter(row => {
+      const matchesSearch = (this.resultsView() ? [row.id] : [row.id, row.label, row.name, row.type, row.locatorString, row.version, row.deployedAt])
         .some(value => value != null && String(value).toLocaleLowerCase().includes(query));
-      const matchesStatus = this.section() === 'deployments' || status === 'all' ||
+      const matchesStatus = this.resultsView() || this.section() === 'deployments' || status === 'all' ||
         (status === 'retired' ? row.retired === true : row.retired !== true);
       return matchesSearch && matchesStatus;
     });
+    return this.resultsView()
+      ? rows.sort((a, b) => String(b.timestamp ?? '').localeCompare(String(a.timestamp ?? '')))
+      : rows;
   });
   readonly loading = signal(true);
   readonly error = signal('');
@@ -67,12 +80,18 @@ export class Plans {
   });
   readonly recordId = computed(() => Number(this.params().get('recordId')) || null);
 
-  constructor() { effect(() => { void this.load(); }); }
+  constructor() {
+    effect(() => {
+      this.context.select(this.applicationId(), this.stageId());
+      void this.load();
+    });
+  }
   async load() {
     const sequence = ++this.loadSequence;
     const application = this.applicationId();
     const stage = this.stageId();
     const section = this.section();
+    const resultsView = this.resultsView();
     this.loading.set(true); this.error.set('');
     this.rows.set([]);
     try {
@@ -94,7 +113,7 @@ export class Plans {
         this.stagesForApplication = application;
       }
       if (!stage) return;
-      const rows = await this.loadSection(application, stage, section) as Row[];
+      const rows = await (resultsView ? this.api.testRuns(application, stage) : this.loadSection(application, stage, section)) as Row[];
       if (sequence === this.loadSequence) this.rows.set(sortRows(rows));
     } catch {
       if (sequence === this.loadSequence) this.error.set('The catalogue could not be loaded.');
@@ -118,7 +137,7 @@ export class Plans {
   setExpanded(id: number, expanded: boolean) {
     if (expanded && this.applicationId() !== id) {
       this.collapsedApplication.set(null);
-      void this.router.navigate(['/data/applications', id]);
+      void this.router.navigate([this.resultsView() ? '/test-results/applications' : '/data/applications', id]);
     } else {
       this.collapsedApplication.set(expanded ? null : id);
     }
@@ -129,9 +148,12 @@ export class Plans {
       return;
     }
     this.collapsedApplication.set(null);
-    void this.router.navigate(['/data/applications', id]);
+    void this.router.navigate([this.resultsView() ? '/test-results/applications' : '/data/applications', id]);
   }
-  selectStage(id: number) { void this.router.navigate(['/data/applications', this.applicationId(), 'stages', id, this.section()]); }
+  selectStage(id: number) {
+    const base = [this.resultsView() ? '/test-results/applications' : '/data/applications', this.applicationId(), 'stages', id];
+    void this.router.navigate(this.resultsView() ? base : [...base, this.section()]);
+  }
   selectSection(section: string) {
     this.search.set('');
     this.statusFilter.set('active');

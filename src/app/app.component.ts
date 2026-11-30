@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ClarityIcons, ClrIcon, moonIcon, storageIcon, sunIcon } from '@clr/angular/icon';
 import { ThemeService } from './services/theme';
+import { WorkspaceContext } from './services/workspace-context';
 
 ClarityIcons.addIcons(storageIcon, sunIcon, moonIcon);
 
@@ -13,9 +14,12 @@ ClarityIcons.addIcons(storageIcon, sunIcon, moonIcon);
       <header class="header header-6">
         <div class="branding"><span class="title">Trails</span></div>
         <nav class="header-nav" aria-label="Main navigation">
-          <a class="nav-link nav-text" routerLink="/data" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <a class="nav-link nav-text" [routerLink]="workspaceLink('data')" routerLinkActive="active" ariaCurrentWhenActive="page">
             <clr-icon shape="storage" aria-hidden="true" />
             Data management
+          </a>
+          <a class="nav-link nav-text" [routerLink]="workspaceLink('test-results')" routerLinkActive="active" ariaCurrentWhenActive="page">
+            Test results
           </a>
         </nav>
         <div class="header-actions">
@@ -34,4 +38,14 @@ ClarityIcons.addIcons(storageIcon, sunIcon, moonIcon);
 })
 export class AppComponent {
   readonly theme = inject(ThemeService);
+  private readonly context = inject(WorkspaceContext);
+
+  workspaceLink(page: 'data' | 'test-results'): (string | number)[] {
+    const application = this.context.applicationId();
+    const stage = this.context.stageId();
+    if (!application) return ['/' + page];
+    const path: (string | number)[] = ['/' + page, 'applications', application];
+    if (stage) path.push('stages', stage, ...(page === 'data' ? ['elements'] : []));
+    return path;
+  }
 }

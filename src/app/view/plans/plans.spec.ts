@@ -25,3 +25,30 @@ it('shows the latest application when stage requests finish out of order', async
   expect(harness.routeNativeElement?.textContent).toContain('Second stage');
   expect(harness.routeNativeElement?.textContent).not.toContain('First stage');
 });
+
+it('loads results for the selected stage and filters them by ID', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+  const testRuns = vi.fn().mockResolvedValue([
+    { id: 42, label: 'First', indicator: 'SUCCESS', timestamp: '2026-01-01T00:00:00Z' },
+    { id: 73, label: 'Second', indicator: 'FAILURE', timestamp: '2026-02-01T00:00:00Z' },
+  ]);
+  TestBed.configureTestingModule({ providers: [
+    provideRouter(routes),
+    { provide: DataManagement, useValue: {
+      applications: async () => [{ id: 1 }], stages: async () => [{ id: 2 }], testRuns,
+    } },
+  ] });
+  const harness = await RouterTestingHarness.create('/test-results/applications/1/stages/2');
+  await vi.waitFor(() => expect(testRuns).toHaveBeenCalledWith(1, 2));
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  expect(harness.routeNativeElement?.textContent).toContain('Second');
+  const search = harness.routeNativeElement?.querySelector<HTMLInputElement>('input[type=search]');
+  search!.value = '42';
+  search!.dispatchEvent(new Event('input'));
+  harness.detectChanges();
+  expect(harness.routeNativeElement?.textContent).toContain('First');
+  expect(harness.routeNativeElement?.textContent).not.toContain('Second');
+  vi.unstubAllGlobals();
+});

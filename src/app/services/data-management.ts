@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
-  listApplications, listDeployments, listElements, listStages, listTestData, listTestPlans,
+  listApplications, listDeployments, listElements, listStages, listTestData, listTestPlans, listTestRuns,
 } from '../generated/hateoas/sdk.gen';
 import { client } from '../generated/hateoas/client.gen';
 
@@ -48,5 +48,8 @@ export class DataManagement {
   }
   testData() {
     return this.all(page => listTestData({query: {page, size: PAGE_SIZE, includeRetired: true}}));
+  }
+  testRuns(applicationId: number, stageId: number) {
+    return this.all(page => listTestRuns({path: {applicationId, stageId}, query: {page, size: PAGE_SIZE}}));
   }
 }

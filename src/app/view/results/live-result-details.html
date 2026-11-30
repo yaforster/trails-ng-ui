@@ -1,0 +1,72 @@
+<div class="result-details">
+  <div class="heading clr-row clr-no-gutters clr-align-items-center">
+    <div class="clr-col">
+      <h1>Test result details</h1>
+      <a [routerLink]="['/test-results/applications', application, 'stages', stage]">Back to test results</a>
+    </div>
+    <button type="button" class="btn clr-col-auto" [disabled]="loading()" (click)="load()">Reload</button>
+  </div>
+  <div class="details-content panel">
+    @if (loading()) { <p role="status">Loading test result…</p> }
+    @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p> }
+    @if (details(); as detail) {
+      <h2>{{detail.run.label ?? 'Test run'}} · #{{runId}}</h2>
+      <p>{{detail.run.indicator ?? 'Unknown'}} · {{detail.run.timestamp | date:'medium'}}</p>
+      @for (set of detail.sets; track set.data.id) {
+        <section class="result-section" [class.set-success]="setOutcome(set.paths) === 'Success'"
+          [class.set-failure]="setOutcome(set.paths) === 'Failure'"
+          [class.set-warning]="setOutcome(set.paths) === 'Partial success'">
+          <h3>
+            @if (set.data.browserToRunIn) {
+              <img class="browser-icon" [src]="'/images/' + set.data.browserToRunIn.toLowerCase() + '.png'" alt="" />
+            }
+            {{set.data.browserToRunIn ?? 'Browser'}} · Test set #{{set.data.id}} ·
+            <span class="set-outcome" [class.summary-success]="setOutcome(set.paths) === 'Success'"
+              [class.summary-failure]="setOutcome(set.paths) === 'Failure'"
+              [class.summary-warning]="setOutcome(set.paths) === 'Partial success'">
+              <clr-icon [shape]="outcomeIcon(setOutcome(set.paths))" aria-hidden="true" />
+              {{setOutcome(set.paths)}}
+            </span>
+          </h3>
+          @for (path of set.paths; track path.data.id) {
+            <section class="path" [class.path-success]="outcome(path.actions) === 'Success'"
+              [class.path-failure]="outcome(path.actions) === 'Failure'"
+              [class.path-warning]="outcome(path.actions) === 'Partial success'"
+              [class.path-unknown]="outcome(path.actions) === 'Unknown'">
+              <h4><clr-icon [shape]="outcomeIcon(outcome(path.actions))" aria-hidden="true" />
+                Test path #{{path.data.id}} · {{outcome(path.actions)}}</h4>
+              <clr-timeline [clrLayout]="vertical">
+              @for (action of path.actions; track action.data.id) {
+                <clr-timeline-step [clrState]="timelineState(action.data.resultType)">
+                  <clr-timeline-step-title>{{action.data.label ?? 'Action'}} · #{{action.data.actionID ?? '—'}}</clr-timeline-step-title>
+                  <clr-timeline-step-description>
+                    <span class="action-result">{{action.data.resultType ?? 'Unknown'}}</span>
+                    @if (action.data.resultMessage) { <span> · {{action.data.resultMessage}}</span> }
+                    @if (action.data.id && screenshots()[action.data.id]) {
+                      <div class="screenshot-action">
+                      <clr-signpost>
+                        <button type="button" class="btn btn-sm btn-primary" clrSignpostTrigger
+                          [attr.aria-label]="'View screenshot for ' + (action.data.label ?? 'action')" title="View screenshot">
+                          <clr-icon shape="eye" aria-hidden="true" />
+                          View Screenshot
+                        </button>
+                        <clr-signpost-content *clrIfOpen clrPosition="bottom-left" class="screenshot-signpost">
+                          <div class="screenshot-viewport">
+                            <img [src]="screenshots()[action.data.id]" [alt]="'Screenshot for ' + (action.data.label ?? 'action')" />
+                          </div>
+                        </clr-signpost-content>
+                      </clr-signpost>
+                      </div>
+                    }
+                    @if (action.screenshotFailed) { <p class="alert alert-warning">Screenshot could not be loaded.</p> }
+                  </clr-timeline-step-description>
+                </clr-timeline-step>
+              } @empty { <p>No action results found.</p> }
+              </clr-timeline>
+            </section>
+          } @empty { <p>No test paths found.</p> }
+        </section>
+      } @empty { <p>No browser results found.</p> }
+    }
+  </div>
+</div>

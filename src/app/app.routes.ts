@@ -1,6 +1,7 @@
 import { defaultUrlMatcher, Routes, UrlMatcher } from '@angular/router';
 import { Login } from './view/login/login';
 import { Plans } from './view/plans/plans';
+import { LiveResultDetails } from './view/results/live-result-details';
 
 // Share one route instance so expanding the tree preserves its buttons and keyboard focus.
 const matchCatalogue: UrlMatcher = (segments, group) => {
@@ -9,6 +10,9 @@ const matchCatalogue: UrlMatcher = (segments, group) => {
     'data/applications/:applicationId',
     'data/applications/:applicationId/stages/:stageId/:section',
     'data/applications/:applicationId/stages/:stageId/:section/:recordId',
+    'test-results',
+    'test-results/applications/:applicationId',
+    'test-results/applications/:applicationId/stages/:stageId',
   ]) {
     const match = defaultUrlMatcher(segments, group, { path, pathMatch: 'full' });
     if (match) return match;
@@ -19,6 +23,7 @@ const matchCatalogue: UrlMatcher = (segments, group) => {
 export const routes: Routes = [
   { path:'', pathMatch:'full', redirectTo:'data' },
   { path:'login', component:Login },
+  { path:'test-results/:applicationId/:stageId/:testRunId', component: LiveResultDetails },
   { matcher: matchCatalogue, component: Plans },
   { path:'**', redirectTo:'data' },
 ];
