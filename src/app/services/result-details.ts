@@ -13,6 +13,14 @@ type Page<T> = { items?: T[]; page?: number; totalPages?: number };
 export class ResultDetailsService {
   private readonly api = inject(ApiTransport);
 
+  async print(href: string): Promise<Blob> {
+    const response = await this.api.request<Blob>({ href, response: 'blob', headers: { Accept: 'application/pdf' } });
+    if (response.contentType?.split(';')[0].trim().toLowerCase() !== 'application/pdf' || !response.data.size) {
+      throw new Error('Invalid PDF response');
+    }
+    return response.data;
+  }
+
   async load(application: number, stage: number, runId: number): Promise<ResultDetails> {
     const base = `/api/testruns/${application}/${stage}/${runId}`;
     const run = (await this.api.request<PersistedTestRunResult>({ path: base })).data;

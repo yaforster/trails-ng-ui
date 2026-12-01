@@ -9,8 +9,16 @@
   <div class="details-content panel">
     @if (loading()) { <p role="status">Loading test result…</p> }
     @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p> }
+    @if (printError()) { <p class="alert alert-danger" role="alert">{{printError()}}</p> }
     @if (details(); as detail) {
-      <h2>{{detail.run.label ?? 'Test run'}} · #{{runId}}</h2>
+      <div class="print-heading">
+        <h2>{{detail.run.label ?? 'Test run'}} · #{{runId}}</h2>
+        @if (detail.run._links?.['print']?.href; as href) {
+          <button type="button" class="btn btn-sm" [disabled]="printing()" (click)="print(href, 'test-run-' + runId)">
+            <clr-icon shape="printer" aria-hidden="true" /> Print test run
+          </button>
+        }
+      </div>
       <p>{{detail.run.indicator ?? 'Unknown'}} · {{detail.run.timestamp | date:'medium'}}</p>
       @for (set of detail.sets; track set.data.id) {
         <section class="result-section" [class.set-success]="setOutcome(set.paths) === 'Success'"
@@ -28,6 +36,11 @@
               {{setOutcome(set.paths)}}
             </span>
           </h3>
+          @if (set.data._links?.['print']?.href; as href) {
+            <button type="button" class="btn btn-sm" [disabled]="printing()" (click)="print(href, 'test-set-' + set.data.id)">
+              <clr-icon shape="printer" aria-hidden="true" /> Print test set
+            </button>
+          }
           @for (path of set.paths; track path.data.id) {
             <section class="path" [class.path-success]="outcome(path.actions) === 'Success'"
               [class.path-failure]="outcome(path.actions) === 'Failure'"
@@ -35,6 +48,11 @@
               [class.path-unknown]="outcome(path.actions) === 'Unknown'">
               <h4><clr-icon [shape]="outcomeIcon(outcome(path.actions))" aria-hidden="true" />
                 Test path #{{path.data.id}} · {{outcome(path.actions)}}</h4>
+              @if (path.data._links?.['print']?.href; as href) {
+                <button type="button" class="btn btn-sm" [disabled]="printing()" (click)="print(href, 'test-path-' + path.data.id)">
+                  <clr-icon shape="printer" aria-hidden="true" /> Print test path
+                </button>
+              }
               <clr-timeline [clrLayout]="vertical">
               @for (action of path.actions; track action.data.id) {
                 <clr-timeline-step [clrState]="timelineState(action.data.resultType)">

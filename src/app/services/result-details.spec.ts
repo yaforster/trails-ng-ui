@@ -33,3 +33,11 @@ it('does not request a screenshot when the action does not advertise one', async
   expect(result.sets[0].paths[0].actions[0].screenshot).toBeUndefined();
   expect(request).toHaveBeenCalledTimes(4);
 });
+
+it('requests a PDF through the advertised print link', async () => {
+  const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
+  const request = vi.fn().mockResolvedValue({ data: pdf, contentType: 'application/pdf' });
+  TestBed.configureTestingModule({ providers: [{ provide: ApiTransport, useValue: { request } }] });
+  await expect(TestBed.inject(ResultDetailsService).print('/print')).resolves.toBe(pdf);
+  expect(request).toHaveBeenCalledWith({ href: '/print', response: 'blob', headers: { Accept: 'application/pdf' } });
+});

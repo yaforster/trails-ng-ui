@@ -4,7 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClrTimelineLayout, ClrTimelineModule, ClrTimelineStepState } from '@clr/angular/timeline';
 import { ClrSignpostModule } from '@clr/angular/popover/signpost';
 import { ClrIfOpen } from '@clr/angular/popover/common';
-import { checkCircleIcon, ClarityIcons, ClrIcon, eyeIcon, helpInfoIcon, timesCircleIcon, warningStandardIcon } from '@clr/angular/icon';
+import { checkCircleIcon, ClarityIcons, ClrIcon, eyeIcon, helpInfoIcon, printerIcon, timesCircleIcon, warningStandardIcon } from '@clr/angular/icon';
 import { ResultDetailsService, type ResultAction, type ResultDetails, type ResultPath } from '../../services/result-details';
 
 @Component({
@@ -22,11 +22,32 @@ export class LiveResultDetails implements OnDestroy {
   readonly screenshots = signal<Record<number, string>>({});
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly printing = signal<string | null>(null);
+  readonly printError = signal('');
   readonly application = Number(this.route.snapshot.paramMap.get('applicationId'));
   readonly stage = Number(this.route.snapshot.paramMap.get('stageId'));
   readonly runId = Number(this.route.snapshot.paramMap.get('testRunId'));
 
-  constructor() { ClarityIcons.addIcons(eyeIcon, checkCircleIcon, timesCircleIcon, warningStandardIcon, helpInfoIcon); void this.load(); }
+  constructor() { ClarityIcons.addIcons(eyeIcon, printerIcon, checkCircleIcon, timesCircleIcon, warningStandardIcon, helpInfoIcon); void this.load(); }
+
+  async print(href: string, name: string): Promise<void> {
+    if (this.printing()) return;
+    this.printing.set(name);
+    this.printError.set('');
+    try {
+      const pdf = await this.service.print(href);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name + '.pdf';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      this.printError.set('The PDF could not be generated. Please try again.');
+    } finally {
+      this.printing.set(null);
+    }
+  }
 
   async load(): Promise<void> {
     const sequence = ++this.sequence;
