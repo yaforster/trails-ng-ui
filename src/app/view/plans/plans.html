@@ -11,6 +11,7 @@
 }
 </div>
 <app-run-dialog />
+<app-element-wizard (completed)="load()" />
 @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p><button class="btn btn-primary" (click)="load()">Retry</button> }
 
 
@@ -94,7 +95,7 @@
           </clr-button-group>
         </nav>
         <div class="clr-col-auto">
-          <button type="button" class="btn btn-success btn-icon" [disabled]="!stageId()"
+          <button type="button" class="btn btn-success btn-icon" [disabled]="!stageId()" (click)="openAdd($event)"
             [attr.aria-label]="addLabel()" [title]="addLabel()">
             <clr-icon shape="plus" aria-hidden="true" />
           </button>

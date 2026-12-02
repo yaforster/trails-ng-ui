@@ -1,0 +1,77 @@
+@if (opened()) {
+<clr-wizard [clrWizardOpen]="true" [clrWizardClosable]="!busy()" [clrWizardDisableStepnav]="busy() || !!createdId()"
+  (clrWizardOnCancel)="close()" (clrWizardOpenChange)="!$event && close()">
+  <clr-wizard-title>Add element</clr-wizard-title>
+  <clr-wizard-button [type]="'cancel'">Cancel</clr-wizard-button>
+  <clr-wizard-button [type]="'previous'">Back</clr-wizard-button>
+  <clr-wizard-button [type]="'next'">Next</clr-wizard-button>
+  <clr-wizard-button [type]="'finish'">{{busy() ? 'Saving…' : 'Create element'}}</clr-wizard-button>
+  <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !contextValid()" (clrWizardPageOnLoad)="step.set(0)">
+    <ng-template clrPageTitle>Application and stage</ng-template>
+    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+
+        <label>Application
+          <select [value]="application() ?? ''" [disabled]="busy()" (change)="selectApplication(+$any($event.target).value)">
+            <option value="">Select an application</option>
+            @for (item of applications(); track item.id) { <option [value]="item.id" [selected]="item.id === application()">{{item.label ?? item.name}}</option> }
+          </select>
+        </label>
+        <div class="stage-controls">
+          <label>Stage
+            <select [value]="stage() ?? ''" [disabled]="busy() || loadingStages()"
+              (change)="stage.set(+$any($event.target).value || null)">
+              <option value="">Select a stage</option>
+              @for (item of stages(); track item.id) { <option [value]="item.id" [selected]="item.id === stage()">{{item.label ?? item.name}}</option> }
+            </select>
+          </label>
+          <button type="button" class="btn btn-sm btn-primary btn-icon reload-context"
+            aria-label="Reload applications and stages" title="Reload applications and stages"
+            [disabled]="busy() || loadingStages()" (click)="retryContext()">
+            <clr-icon shape="refresh" aria-hidden="true" />
+          </button>
+        </div>
+        @if (loadingStages()) { <p role="status">Loading stages…</p> }
+  </clr-wizard-page>
+  <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !locatorValid()" (clrWizardPageOnLoad)="step.set(1)">
+    <ng-template clrPageTitle>Type and locator</ng-template>
+    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+
+        <label>Element type
+          <select [value]="type()" (change)="type.set($any($event.target).value)">
+            <option value="">Select a type</option>
+            @for (item of types; track item) { <option [value]="item">{{item}}</option> }
+          </select>
+        </label>
+        <label>Locator type
+          <select [value]="locatorType()" (change)="locatorType.set($any($event.target).value)">
+            @for (item of locatorTypes; track item) { <option [value]="item">{{item}}</option> }
+          </select>
+        </label>
+        <label>Locator <input type="text" [value]="locator()" (input)="locator.set($any($event.target).value)" /></label>
+  </clr-wizard-page>
+  <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !labelValid()" (clrWizardPageOnLoad)="step.set(2)">
+    <ng-template clrPageTitle>Name</ng-template>
+    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+
+        <label>Label <input type="text" [value]="label()" (input)="label.set($any($event.target).value)" /></label>
+  </clr-wizard-page>
+  <clr-wizard-page [clrWizardPagePreviousDisabled]="!!createdId()"  [clrWizardPageNextDisabled]="busy()" (clrWizardPageOnLoad)="step.set(3)">
+    <ng-template clrPageTitle>Screenshot</ng-template>
+    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+
+        <label>Optional screenshot <input type="file" accept="image/*" (change)="selectScreenshot($event)" /></label>
+        @if (screenshot()) { <p>Selected: {{screenshot()?.name}}</p> }
+  </clr-wizard-page>
+  <clr-wizard-page  [clrWizardPagePreventDefault]="true" (clrWizardPageFinish)="submit()" [clrWizardPagePreviousDisabled]="busy()" [clrWizardPageNextDisabled]="busy()" (clrWizardPageOnLoad)="step.set(4)">
+    <ng-template clrPageTitle>Confirm</ng-template>
+    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+
+        <dl>
+          <dt>Application</dt><dd>{{application()}}</dd><dt>Stage</dt><dd>{{stage()}}</dd>
+          <dt>Type</dt><dd>{{type()}}</dd><dt>Locator type</dt><dd>{{locatorType()}}</dd>
+          <dt>Locator</dt><dd>{{locator()}}</dd><dt>Label</dt><dd>{{label()}}</dd>
+          <dt>Screenshot</dt><dd>{{screenshot()?.name ?? 'None'}}</dd>
+        </dl>
+  </clr-wizard-page>
+</clr-wizard>
+}

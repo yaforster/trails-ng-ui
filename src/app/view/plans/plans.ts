@@ -10,6 +10,7 @@ import { filter, map, startWith } from 'rxjs';
 import { DataManagement } from '../../services/data-management';
 import { ElementDetails } from './element-details';
 import { RunDialog } from './run-dialog';
+import { ElementWizard } from './element-wizard';
 import { TestPlanExecution } from '../../services/test-plan-execution';
 import { WorkspaceContext } from '../../services/workspace-context';
 import { DatePipe } from '@angular/common';
@@ -20,7 +21,7 @@ type Row = { id: number; label?: string; name?: string; retired?: boolean; times
 const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, RunDialog, DatePipe],
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, DatePipe],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -47,6 +48,7 @@ export class Plans {
   readonly stages = signal<Row[]>([]);
   readonly rows = signal<Row[]>([]);
   readonly runDialog = viewChild.required(RunDialog);
+  readonly elementWizard = viewChild.required(ElementWizard);
   readonly execution = inject(TestPlanExecution);
   private readonly context = inject(WorkspaceContext);
   readonly search = signal('');
@@ -161,5 +163,12 @@ export class Plans {
   }
   openRun(row: Row, event: MouseEvent): void {
     this.runDialog().open({ id: row.id, label: row.label ?? 'Test plan ' + row.id }, event.currentTarget as HTMLElement);
+  }
+  openAdd(event: MouseEvent): void {
+    const application = this.applicationId();
+    const stage = this.stageId();
+    if (this.section() === 'elements' && application && stage) {
+      void this.elementWizard().open(application, stage, event.currentTarget as HTMLElement);
+    }
   }
 }

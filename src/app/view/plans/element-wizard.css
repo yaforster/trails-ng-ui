@@ -1,0 +1,7 @@
+label { display: block; margin-top: var(--layout-gap); }
+input, select { display: block; width: 100%; margin-top: var(--space-xs); }
+.stage-controls { display: flex; align-items: end; gap: var(--space-sm); }
+.stage-controls label { flex: 1; min-width: 0; }
+.reload-context.btn { flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-sm); }
+dd { margin: 0; overflow-wrap: anywhere; }
