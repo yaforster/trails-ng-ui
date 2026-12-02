@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ClrWizardPage } from '@clr/angular/wizard';
 import { expect, it, vi } from 'vitest';
-import { DataManagement } from '../../services/data-management';
+import { CatalogueWorkspace } from '../../services/catalogue-workspace';
 import { ElementCreation } from '../../services/element-creation';
 import { ElementType } from '../../generated/hateoas/types.gen';
 import { ElementWizard } from './element-wizard';
@@ -10,9 +10,9 @@ import { ElementWizard } from './element-wizard';
 it('shows the active application and stage as selected after the choices load', async () => {
   let resolveStages!: (stages: { id: number; label: string }[]) => void;
   TestBed.configureTestingModule({ providers: [
-    { provide: DataManagement, useValue: {
-      applications: async () => [{ id: 1, label: 'Application' }],
-      stages: () => new Promise(resolve => { resolveStages = resolve; }),
+    { provide: CatalogueWorkspace, useValue: {
+      applicationOptions: async () => [{ id: 1, label: 'Application' }],
+      stageOptions: () => new Promise(resolve => { resolveStages = resolve; }),
     } },
     { provide: ElementCreation, useValue: {} },
   ] });
@@ -32,8 +32,8 @@ it('shows the active application and stage as selected after the choices load', 
 
 it('keeps earlier steps valid when the label is empty', async () => {
   TestBed.configureTestingModule({ providers: [
-    { provide: DataManagement, useValue: {
-      applications: async () => [{ id: 1 }], stages: async () => [{ id: 2 }],
+    { provide: CatalogueWorkspace, useValue: {
+      applicationOptions: async () => [{ id: 1 }], stageOptions: async () => [{ id: 2 }],
     } },
     { provide: ElementCreation, useValue: {} },
   ] });
@@ -54,8 +54,8 @@ it('retains the created element and retries only the screenshot upload', async (
   const create = vi.fn().mockResolvedValue({ id: 8, _links: { uploadScreenshot: { href: '/upload' } } });
   const upload = vi.fn().mockRejectedValueOnce(new Error('Upload failed')).mockResolvedValueOnce(undefined);
   TestBed.configureTestingModule({ providers: [
-    { provide: DataManagement, useValue: {
-      applications: async () => [{ id: 1 }], stages: async () => [{ id: 2 }],
+    { provide: CatalogueWorkspace, useValue: {
+      applicationOptions: async () => [{ id: 1 }], stageOptions: async () => [{ id: 2 }],
     } },
     { provide: ElementCreation, useValue: { create, upload } },
   ] });

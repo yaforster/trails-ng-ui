@@ -1,13 +1,10 @@
-import { HttpClient } from '@angular/common/http';
 import { Component, inject, input, OnDestroy, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClrPopoverHostDirective, ClrPopoverModuleNext, ClrPopoverService } from '@clr/angular/popover/common';
 import { ClrIcon } from '@clr/angular/icon';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
-import { firstValueFrom } from 'rxjs';
-import { getElement } from '../../generated/hateoas/sdk.gen';
-import { client } from '../../generated/hateoas/client.gen';
 import type { Element } from '../../generated/hateoas/types.gen';
+import { ElementDetailsService } from '../../services/element-details';
 
 @Component({
   selector: 'app-element-details',
@@ -61,9 +58,10 @@ export class ElementDetails implements OnDestroy {
   readonly applicationId = input.required<number>();
   readonly stageId = input.required<number>();
   readonly elementId = input.required<number>();
-  private readonly http = inject(HttpClient);
+  private readonly service = inject(ElementDetailsService);
   private readonly popover = inject(ClrPopoverService);
   private sequence = 0;
+  private request?: AbortController;
   readonly open = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -83,29 +81,21 @@ export class ElementDetails implements OnDestroy {
       return;
     }
     const sequence = ++this.sequence;
+    const request = new AbortController();
+    this.request?.abort();
+    this.request = request;
     if (event) this.popover.openEvent = event;
     this.clear();
     this.open.set(true);
     this.loading.set(true);
     try {
-      const path = { applicationId: this.applicationId(), stageId: this.stageId(), elementId: this.elementId() };
-      const result = await getElement({ path, query: { includeRetired: true } });
-      if (result.error || !result.data) throw new Error('Element unavailable');
+      const details = await this.service.load(
+        this.applicationId(), this.stageId(), this.elementId(), request.signal,
+      );
       if (sequence !== this.sequence) return;
-      this.element.set(result.data);
-      const href = result.data._links?.['screenshot']?.href;
-      if (href) {
-        try {
-          const base = client.getConfig().baseUrl;
-          if (!base) throw new Error('Missing service URL');
-          const url = new URL(href, base);
-          if (url.origin !== new URL(base).origin || url.username || url.password) throw new Error('Untrusted screenshot URL');
-          const blob = await firstValueFrom(this.http.get(url.href, { responseType: 'blob', redirect: 'error', credentials: 'omit' }));
-          if (sequence === this.sequence) this.screenshot.set(URL.createObjectURL(blob));
-        } catch {
-          if (sequence === this.sequence) this.screenshotError.set(true);
-        }
-      }
+      this.element.set(details.element);
+      this.screenshotError.set(details.screenshotFailed);
+      if (details.screenshot) this.screenshot.set(URL.createObjectURL(details.screenshot));
     } catch {
       if (sequence === this.sequence) this.error.set('The element could not be loaded.');
     } finally {
@@ -113,7 +103,13 @@ export class ElementDetails implements OnDestroy {
     }
   }
 
-  close(): void { this.sequence++; this.open.set(false); this.clear(); }
+  close(): void {
+    this.sequence++;
+    this.request?.abort();
+    this.request = undefined;
+    this.open.set(false);
+    this.clear();
+  }
   ngOnDestroy(): void { this.close(); }
   private clear(): void {
     if (this.screenshot()) URL.revokeObjectURL(this.screenshot());

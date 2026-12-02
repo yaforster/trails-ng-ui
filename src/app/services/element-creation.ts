@@ -1,6 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import type { ElementDefinition, PersistedElement } from '../generated/hateoas/types.gen';
+import type { CreateNewElementData, ElementDefinition, PersistedElement } from '../generated/hateoas/types.gen';
 import { ApiTransport } from './api-transport';
+
+const elementCollectionEndpoint = '/api/applications/{applicationId}/stages/{stageId}/elements' satisfies CreateNewElementData['url'];
 
 @Injectable({ providedIn: 'root' })
 export class ElementCreation {
@@ -8,7 +10,9 @@ export class ElementCreation {
 
   async create(application: number, stage: number, definition: ElementDefinition): Promise<PersistedElement> {
     const response = await this.api.request<PersistedElement>({
-      path: `/api/applications/${application}/stages/${stage}/elements`,
+      path: elementCollectionEndpoint
+        .replace('{applicationId}', String(application))
+        .replace('{stageId}', String(stage)),
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(definition),

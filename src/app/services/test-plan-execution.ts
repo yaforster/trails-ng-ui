@@ -1,7 +1,9 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { ApiTransport } from './api-transport';
 import { ExecutionEvents } from './execution-events';
-import type { TestExecutionAccepted, TestPlanRunDefinition, PersistedTestRunResult } from '../generated/hateoas/types.gen';
+import type { RunTestData, TestExecutionAccepted, TestPlanRunDefinition, PersistedTestRunResult } from '../generated/hateoas/types.gen';
+
+const runTestEndpoint = '/api/test' satisfies RunTestData['url'];
 
 export interface ExecutionNotice {
   id: string;
@@ -18,7 +20,7 @@ export class TestPlanExecution {
 
   async start(definition: TestPlanRunDefinition): Promise<TestExecutionAccepted> {
     const response = await this.transport.request<TestExecutionAccepted>({
-      path: '/api/test',
+      path: runTestEndpoint,
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(definition),

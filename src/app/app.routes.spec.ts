@@ -49,8 +49,10 @@ it('keeps the tree mounted across application, section and record links', async 
   await harness.navigateByUrl('/data/applications/1');
   expect(tree()?.querySelector('button.clr-treenode-link')).toBe(application);
   resolveStages([{ id: 2 }]);
-  await harness.fixture.whenStable();
-  harness.detectChanges();
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Stage 2');
+  });
   const stage = tree()?.querySelector('clr-icon[shape="layers"]')?.closest('button');
   expect(stage?.querySelector('clr-icon[shape="layers"]')).toBeTruthy();
   const section = '/data/applications/1/stages/2/elements';

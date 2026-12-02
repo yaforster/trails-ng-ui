@@ -6,6 +6,7 @@ import { ClrSignpostModule } from '@clr/angular/popover/signpost';
 import { ClrIfOpen } from '@clr/angular/popover/common';
 import { checkCircleIcon, ClarityIcons, ClrIcon, eyeIcon, helpInfoIcon, printerIcon, timesCircleIcon, warningStandardIcon } from '@clr/angular/icon';
 import { ResultDetailsService, type ResultAction, type ResultDetails, type ResultPath } from '../../services/result-details';
+import { pathOutcome, testSetOutcome } from '../../shared/domain/result-outcome';
 
 @Component({
   imports: [RouterLink, DatePipe, ClrTimelineModule, ClrSignpostModule, ClrIfOpen, ClrIcon],
@@ -77,10 +78,7 @@ export class LiveResultDetails implements OnDestroy {
   }
 
   outcome(actions: ResultAction[]): string {
-    if (!actions.length) return 'Unknown';
-    if (actions.some(action => action.data.resultType === 'TECHNICAL_FAILURE' || action.data.resultType === 'VALIDATION_FAILURE')) return 'Failure';
-    if (actions.every(action => action.data.resultType === 'SUCCESS')) return 'Success';
-    return 'Partial success';
+    return pathOutcome(actions);
   }
 
   timelineState(result: string | undefined): ClrTimelineStepState {
@@ -93,12 +91,7 @@ export class LiveResultDetails implements OnDestroy {
   }
 
   setOutcome(paths: ResultPath[]): string {
-    if (!paths.length) return 'Unknown';
-    const outcomes = paths.map(path => this.outcome(path.actions));
-    if (outcomes.every(outcome => outcome === 'Success')) return 'Success';
-    if (outcomes.every(outcome => outcome === 'Failure')) return 'Failure';
-    if (outcomes.some(outcome => outcome === 'Unknown')) return 'Unknown';
-    return 'Partial success';
+    return testSetOutcome(paths);
   }
 
   outcomeIcon(outcome: string): string {

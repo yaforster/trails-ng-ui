@@ -2,11 +2,9 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { ClrWizardModule } from '@clr/angular/wizard';
 import { ClarityIcons, ClrIcon, refreshIcon } from '@clr/angular/icon';
 import { ElementType, LocatorType, type ElementType as ElementTypeValue, type LocatorType as LocatorTypeValue } from '../../generated/hateoas/types.gen';
-import { DataManagement } from '../../services/data-management';
+import { CatalogueWorkspace, type CatalogueRow } from '../../services/catalogue-workspace';
 import { ElementCreation } from '../../services/element-creation';
 import { ApiFailure } from '../../services/api-transport';
-
-type Choice = { id: number; label?: string; name?: string; retired?: boolean };
 
 ClarityIcons.addIcons(refreshIcon);
 
@@ -17,15 +15,16 @@ ClarityIcons.addIcons(refreshIcon);
   styleUrl: './element-wizard.css',
 })
 export class ElementWizard {
-  private readonly catalogue = inject(DataManagement);
+  private readonly catalogue = inject(CatalogueWorkspace);
   private readonly creation = inject(ElementCreation);
-  private stageRequest = 0;
+  private contextRequest = 0;
+  private operationRequest = 0;
   private opener?: HTMLElement;
   readonly completed = output<void>();
   readonly opened = signal(false);
   readonly step = signal(0);
-  readonly applications = signal<Choice[]>([]);
-  readonly stages = signal<Choice[]>([]);
+  readonly applications = signal<CatalogueRow[]>([]);
+  readonly stages = signal<CatalogueRow[]>([]);
   readonly application = signal<number | null>(null);
   readonly stage = signal<number | null>(null);
   readonly types = Object.values(ElementType);
@@ -46,49 +45,54 @@ export class ElementWizard {
 
   async open(application: number, stage: number, opener: HTMLElement): Promise<void> {
     this.reset();
+    const request = ++this.operationRequest;
     this.opener = opener;
     this.opened.set(true);
     this.busy.set(true);
     try {
-      const applications = await this.catalogue.applications() as Choice[];
-      if (!this.opened()) return;
-      this.applications.set(applications.filter(item => item.retired !== true));
+      this.applications.set(await this.catalogue.applicationOptions());
+      if (!this.isCurrentOperation(request)) return;
       await this.selectApplication(application, stage);
     } catch {
-      this.error.set('Applications could not be loaded. Please try again.');
-    } finally { this.busy.set(false); }
+      if (this.isCurrentOperation(request)) this.error.set('Applications could not be loaded. Please try again.');
+    } finally {
+      if (this.isCurrentOperation(request)) this.busy.set(false);
+    }
   }
 
   async retryContext(): Promise<void> {
+    const request = ++this.operationRequest;
     const application = this.application();
     const stage = this.stage();
     this.busy.set(true);
     try {
-      const applications = await this.catalogue.applications() as Choice[];
-      this.applications.set(applications.filter(item => item.retired !== true));
+      this.applications.set(await this.catalogue.applicationOptions());
+      if (!this.isCurrentOperation(request)) return;
       if (application) await this.selectApplication(application, stage ?? undefined);
     } catch {
-      this.error.set('Applications could not be loaded. Please try again.');
-    } finally { this.busy.set(false); }
+      if (this.isCurrentOperation(request)) this.error.set('Applications could not be loaded. Please try again.');
+    } finally {
+      if (this.isCurrentOperation(request)) this.busy.set(false);
+    }
   }
 
   async selectApplication(application: number, selectedStage?: number): Promise<void> {
-    const request = ++this.stageRequest;
+    const request = ++this.contextRequest;
     this.application.set(application || null);
     this.stage.set(null);
     this.stages.set([]);
     if (!application) return;
     this.loadingStages.set(true);
     try {
-      const stages = await this.catalogue.stages(application) as Choice[];
-      if (request !== this.stageRequest) return;
-      const active = stages.filter(item => item.retired !== true);
-      this.stages.set(active);
-      if (active.some(item => item.id === selectedStage)) this.stage.set(selectedStage!);
+      const activeStages = await this.catalogue.stageOptions(application);
+      if (!this.isCurrentContextRequest(request)) return;
+      this.stages.set(activeStages);
+      const chosenStage = activeStages.find(item => item.id === selectedStage);
+      if (chosenStage) this.stage.set(chosenStage.id);
     } catch {
-      if (request === this.stageRequest) this.error.set('Stages could not be loaded. Please try again.');
+      if (this.isCurrentContextRequest(request)) this.error.set('Stages could not be loaded. Please try again.');
     } finally {
-      if (request === this.stageRequest) this.loadingStages.set(false);
+      if (this.isCurrentContextRequest(request)) this.loadingStages.set(false);
     }
   }
 
@@ -129,10 +133,19 @@ export class ElementWizard {
   }
 
   private reset(): void {
-    this.stageRequest++;
+    this.contextRequest++;
+    this.operationRequest++;
     this.opened.set(false); this.step.set(0); this.applications.set([]); this.stages.set([]);
     this.application.set(null); this.stage.set(null); this.type.set(''); this.locatorType.set(LocatorType.CSS);
     this.locator.set(''); this.label.set(''); this.screenshot.set(null); this.createdId.set(null);
     this.createdUploadLink.set(''); this.error.set(''); this.loadingStages.set(false); this.busy.set(false);
+  }
+
+  private isCurrentContextRequest(request: number): boolean {
+    return request === this.contextRequest && this.opened();
+  }
+
+  private isCurrentOperation(request: number): boolean {
+    return request === this.operationRequest && this.opened();
   }
 }

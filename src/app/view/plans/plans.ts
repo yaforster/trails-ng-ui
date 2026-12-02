@@ -7,26 +7,25 @@ import { Component, computed, effect, inject, signal, viewChild } from '@angular
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
-import { DataManagement } from '../../services/data-management';
+import { CatalogueWorkspace, type CatalogueRow } from '../../services/catalogue-workspace';
+import { ResultsGrid } from '../results/results-grid';
 import { ElementDetails } from './element-details';
 import { RunDialog } from './run-dialog';
 import { ElementWizard } from './element-wizard';
 import { TestPlanExecution } from '../../services/test-plan-execution';
 import { WorkspaceContext } from '../../services/workspace-context';
-import { DatePipe } from '@angular/common';
 
 ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
 
-type Row = { id: number; label?: string; name?: string; retired?: boolean; timestamp?: string; [key: string]: unknown };
-const sortRows = (rows: Row[]) => [...rows].sort((a, b) => b.id - a.id);
+type Row = CatalogueRow;
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, DatePipe],
+  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
 export class Plans {
-  private readonly api = inject(DataManagement);
+  private readonly catalogue = inject(CatalogueWorkspace);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
@@ -36,17 +35,14 @@ export class Plans {
     startWith(this.router.url),
   ), { initialValue: this.router.url });
   readonly resultsView = computed(() => this.routeUrl().startsWith('/test-results'));
-  private loadSequence = 0;
-  private applicationsLoaded = false;
-  private stagesForApplication: number | null = null;
   readonly collapsedApplication = signal<number | null>(null);
   readonly sections = [
     {key: 'elements', label: 'Elements'}, {key: 'plans', label: 'Test plans'},
     {key: 'test-data', label: 'Shared test data'}, {key: 'deployments', label: 'Deployments'},
   ] as const;
-  readonly applications = signal<Row[]>([]);
-  readonly stages = signal<Row[]>([]);
-  readonly rows = signal<Row[]>([]);
+  readonly applications = this.catalogue.applications;
+  readonly stages = this.catalogue.stages;
+  readonly rows = this.catalogue.rows;
   readonly runDialog = viewChild.required(RunDialog);
   readonly elementWizard = viewChild.required(ElementWizard);
   readonly execution = inject(TestPlanExecution);
@@ -67,8 +63,8 @@ export class Plans {
       ? rows.sort((a, b) => String(b.timestamp ?? '').localeCompare(String(a.timestamp ?? '')))
       : rows;
   });
-  readonly loading = signal(true);
-  readonly error = signal('');
+  readonly loading = this.catalogue.loading;
+  readonly error = this.catalogue.error;
   readonly applicationId = computed(() => Number(this.params().get('applicationId')) || null);
   readonly stageId = computed(() => Number(this.params().get('stageId')) || null);
   readonly section = computed(() => this.params().get('section') ?? 'elements');
@@ -85,51 +81,11 @@ export class Plans {
   constructor() {
     effect(() => {
       this.context.select(this.applicationId(), this.stageId());
-      void this.load();
+      this.catalogue.selectView(this.section(), this.resultsView());
     });
   }
-  async load() {
-    const sequence = ++this.loadSequence;
-    const application = this.applicationId();
-    const stage = this.stageId();
-    const section = this.section();
-    const resultsView = this.resultsView();
-    this.loading.set(true); this.error.set('');
-    this.rows.set([]);
-    try {
-      if (!this.applicationsLoaded) {
-        const applications = await this.api.applications() as Row[];
-        if (sequence !== this.loadSequence) return;
-        this.applications.set(sortRows(applications));
-        this.applicationsLoaded = true;
-      }
-      if (application !== this.stagesForApplication) {
-        this.stages.set([]);
-        this.stagesForApplication = null;
-      }
-      if (!application) return;
-      if (this.stagesForApplication !== application) {
-        const stages = await this.api.stages(application) as Row[];
-        if (sequence !== this.loadSequence) return;
-        this.stages.set(sortRows(stages));
-        this.stagesForApplication = application;
-      }
-      if (!stage) return;
-      const rows = await (resultsView ? this.api.testRuns(application, stage) : this.loadSection(application, stage, section)) as Row[];
-      if (sequence === this.loadSequence) this.rows.set(sortRows(rows));
-    } catch {
-      if (sequence === this.loadSequence) this.error.set('The catalogue could not be loaded.');
-    } finally {
-      if (sequence === this.loadSequence) this.loading.set(false);
-    }
-  }
-  private loadSection(application: number, stage: number, section: string) {
-    switch (section) {
-      case 'elements': return this.api.elements(application, stage);
-      case 'plans': return this.api.plans(application, stage);
-      case 'deployments': return this.api.deployments(application, stage);
-      default: return this.api.testData();
-    }
+  load(): void {
+    this.catalogue.reload();
   }
   url(section: string, record?: number) {
     const base = ['/data/applications', this.applicationId(), 'stages', this.stageId(), section];

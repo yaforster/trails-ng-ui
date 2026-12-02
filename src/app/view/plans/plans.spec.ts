@@ -20,9 +20,10 @@ it('shows the latest application when stage requests finish out of order', async
   await harness.navigateByUrl('/data/applications/2');
   await vi.waitFor(() => expect(stages).toHaveBeenCalledWith(2));
   finishFirst([{ id: 10, label: 'First stage' }]);
-  await harness.fixture.whenStable();
-  harness.detectChanges();
-  expect(harness.routeNativeElement?.textContent).toContain('Second stage');
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Second stage');
+  });
   expect(harness.routeNativeElement?.textContent).not.toContain('First stage');
 });
 

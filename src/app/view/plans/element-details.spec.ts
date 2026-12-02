@@ -1,13 +1,15 @@
-import { HttpClient, provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ClrPopoverService } from '@clr/angular/popover/common';
 import { expect, it, vi } from 'vitest';
-import { client } from '../../generated/hateoas/client.gen';
+import { ElementDetailsService } from '../../services/element-details';
 import { ElementDetails } from './element-details';
 
+const loadedElement = { element: { id: 3 }, screenshotFailed: false };
+
 it('can reopen after Clarity dismisses the popover', () => {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({ providers: [
+    { provide: ElementDetailsService, useValue: { load: vi.fn().mockResolvedValue(loadedElement) } },
+  ] });
   const fixture = TestBed.createComponent(ElementDetails);
   fixture.componentRef.setInput('applicationId', 1);
   fixture.componentRef.setInput('stageId', 2);
@@ -24,28 +26,25 @@ it('can reopen after Clarity dismisses the popover', () => {
   expect(component.open()).toBe(true);
 });
 
-it('opens again after the view button toggles the popover closed', async () => {
+it('loads the selected element each time the view button reopens the popover', async () => {
   vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  const load = vi.fn().mockResolvedValue(loadedElement);
+  TestBed.configureTestingModule({ providers: [{ provide: ElementDetailsService, useValue: { load } }] });
   const fixture = TestBed.createComponent(ElementDetails);
   fixture.componentRef.setInput('applicationId', 1);
   fixture.componentRef.setInput('stageId', 2);
   fixture.componentRef.setInput('elementId', 3);
   const component = fixture.componentInstance;
 
-  client.setConfig({ httpClient: TestBed.inject(HttpClient), baseUrl: 'http://localhost:8082' });
-  const http = TestBed.inject(HttpTestingController);
-  const first = component.show();
-  await vi.waitFor(() => http.expectOne(request => request.url.includes('/elements/3')).flush({ id: 3 }));
-  await first;
+  await component.show();
   expect(component.open()).toBe(true);
   await component.show();
   expect(component.open()).toBe(false);
-  const reopened = component.show();
-  await vi.waitFor(() => http.expectOne(request => request.url.includes('/elements/3')).flush({ id: 3 }));
-  await reopened;
+  await component.show();
+
   expect(component.open()).toBe(true);
-  http.verify();
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(load).toHaveBeenCalledWith(1, 2, 3, expect.any(AbortSignal));
 });

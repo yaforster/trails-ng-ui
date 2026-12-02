@@ -1,6 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { ApiTransport } from './api-transport';
-import type { ActionResult, ActionResultChain, PersistedTestRunResult, TestPathResult, TestSetResult } from '../generated/hateoas/types.gen';
+import type {
+  ActionResult, ActionResultChain, GetTestRunData, ListActionResultsChainInTestPathData,
+  ListBrowserResultsData, ListPathResultsInTestSetData, PersistedTestRunResult, TestPathResult, TestSetResult,
+} from '../generated/hateoas/types.gen';
 
 export interface ResultAction { data: ActionResult; screenshot?: Blob; screenshotFailed?: boolean }
 export interface ResultPath { data: TestPathResult; actions: ResultAction[] }
@@ -8,6 +11,19 @@ export interface ResultSet { data: TestSetResult; paths: ResultPath[] }
 export interface ResultDetails { run: PersistedTestRunResult; sets: ResultSet[] }
 type Linked = { _links?: Record<string, { href?: string }> };
 type Page<T> = { items?: T[]; page?: number; totalPages?: number };
+type RunScope = { applicationId: number; stageId: number; testRunId: number };
+
+const endpoints = {
+  run: '/api/testruns/{applicationId}/{stageId}/{testRunId}',
+  browsers: '/api/testruns/{applicationId}/{stageId}/{testRunId}/browsers',
+  paths: '/api/testruns/{applicationId}/{stageId}/{testRunId}/browsers/{testSetResultId}/paths',
+  actions: '/api/testruns/{applicationId}/{stageId}/{testRunId}/browsers/{testSetResultId}/paths/{pathResultId}/actions/chain',
+} satisfies {
+  run: GetTestRunData['url'];
+  browsers: ListBrowserResultsData['url'];
+  paths: ListPathResultsInTestSetData['url'];
+  actions: ListActionResultsChainInTestPathData['url'];
+};
 
 @Injectable({ providedIn: 'root' })
 export class ResultDetailsService {
@@ -22,22 +38,25 @@ export class ResultDetailsService {
   }
 
   async load(application: number, stage: number, runId: number): Promise<ResultDetails> {
-    const base = `/api/testruns/${application}/${stage}/${runId}`;
-    const run = (await this.api.request<PersistedTestRunResult>({ path: base })).data;
-    const sets = await this.pages<TestSetResult>(this.link(run, 'testSets', base + '/browsers'));
-    return { run, sets: await Promise.all(sets.map(set => this.loadSet(set, base))) };
+    const scope = { applicationId: application, stageId: stage, testRunId: runId };
+    this.requireValidScope(scope);
+    const run = (await this.api.request<PersistedTestRunResult>({ path: this.runPath(scope) })).data;
+    const browserResults = this.bindRunScope(endpoints.browsers, scope);
+    const sets = await this.pages<TestSetResult>(this.link(run, 'testSets', browserResults));
+    return { run, sets: await Promise.all(sets.map(set => this.loadSet(set, scope))) };
   }
 
-  private async loadSet(data: TestSetResult, base: string): Promise<ResultSet> {
-    if (!data.id) throw new Error('Missing browser result ID');
-    const paths = await this.pages<TestPathResult>(this.link(data, 'paths', `${base}/browsers/${data.id}/paths`));
-    return { data, paths: await Promise.all(paths.map(path => this.loadPath(path, base, data.id!))) };
+  private async loadSet(data: TestSetResult, scope: RunScope): Promise<ResultSet> {
+    if (!this.isResourceId(data.id)) throw new Error('Missing browser result ID');
+    const pathResults = this.bindSetScope(endpoints.paths, scope, data.id);
+    const paths = await this.pages<TestPathResult>(this.link(data, 'paths', pathResults));
+    return { data, paths: await Promise.all(paths.map(path => this.loadPath(path, scope, data.id!))) };
   }
 
-  private async loadPath(data: TestPathResult, base: string, setId: number): Promise<ResultPath> {
-    if (!data.id) throw new Error('Missing path result ID');
-    const chain = await this.get<ActionResultChain>(this.link(data, 'actionResults',
-      `${base}/browsers/${setId}/paths/${data.id}/actions/chain`));
+  private async loadPath(data: TestPathResult, scope: RunScope, setId: number): Promise<ResultPath> {
+    if (!this.isResourceId(data.id)) throw new Error('Missing path result ID');
+    const actionChain = this.bindPathScope(endpoints.actions, scope, setId, data.id);
+    const chain = await this.get<ActionResultChain>(this.link(data, 'actionResults', actionChain));
     if (!Array.isArray(chain.items)) throw new Error('Missing action results');
     return { data, actions: await Promise.all(chain.items.map(action => this.loadAction(action))) };
   }
@@ -55,6 +74,34 @@ export class ResultDetailsService {
 
   private link(value: Linked, relation: string, fallback: string): string {
     return value._links?.[relation]?.href ?? fallback;
+  }
+
+  private runPath(scope: RunScope): string {
+    return this.bindRunScope(endpoints.run, scope);
+  }
+
+  private bindRunScope(path: string, scope: RunScope): string {
+    return path.replace('{applicationId}', String(scope.applicationId))
+      .replace('{stageId}', String(scope.stageId))
+      .replace('{testRunId}', String(scope.testRunId));
+  }
+
+  private bindSetScope(path: string, scope: RunScope, setId: number): string {
+    return this.bindRunScope(path, scope).replace('{testSetResultId}', String(setId));
+  }
+
+  private bindPathScope(path: string, scope: RunScope, setId: number, pathId: number): string {
+    return this.bindSetScope(path, scope, setId).replace('{pathResultId}', String(pathId));
+  }
+
+  private requireValidScope(scope: RunScope): void {
+    if (![scope.applicationId, scope.stageId, scope.testRunId].every(this.isResourceId)) {
+      throw new Error('A valid application, stage, and test run are required.');
+    }
+  }
+
+  private isResourceId(value: number | undefined): value is number {
+    return Number.isSafeInteger(value) && value! > 0;
   }
 
   private async get<T>(href: string): Promise<T> {
