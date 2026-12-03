@@ -1,0 +1,21 @@
+@if (open()) {
+  <clr-modal [clrModalOpen]="true" (clrModalOpenChange)="!$event && close.emit()">
+    <h3 class="modal-title">TestPlanDefinition JSON</h3>
+    <div class="modal-body definition-modal-body">
+      <div class="definition-actions">
+        <button class="btn btn-sm btn-outline" type="button" (click)="copy()">Copy</button>
+        <button class="btn btn-sm btn-outline" type="button" (click)="download()">Download</button>
+        <button class="btn btn-sm btn-outline" type="button" (click)="paste()">Paste</button>
+        <label class="btn btn-sm btn-outline file-button">Choose JSON file
+          <input type="file" accept="application/json,.json" (change)="readFile($event)" />
+        </label>
+      </div>
+      <textarea class="definition-json" aria-label="TestPlanDefinition JSON" [value]="draft()" (input)="updateDraft($event)"></textarea>
+      @if (error() || importError()) { <div class="alert alert-danger" role="alert">{{ error() || importError() }}</div> }
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" (click)="close.emit()">Close</button>
+      <button class="btn btn-primary" type="button" (click)="import()">Import JSON</button>
+    </div>
+  </clr-modal>
+}

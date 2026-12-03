@@ -101,7 +101,7 @@
                         <clr-icon shape="play" aria-hidden="true" />
                       </button>
                       <button type="button" class="btn btn-sm btn-primary btn-icon"
-                        [attr.aria-label]="'View graph for test plan ' + row.id" title="View graph">
+                        [attr.aria-label]="'View graph for test plan ' + row.id" title="View graph" (click)="openPlanModeller(row)">
                         <svg lucideDiagramFlowHorizontal [size]="16" aria-hidden="true"></svg>
                       </button>
                       <button type="button" class="btn btn-sm btn-primary btn-icon"

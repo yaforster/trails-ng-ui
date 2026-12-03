@@ -1,0 +1,20 @@
+@if (open()) {
+  <clr-modal [clrModalOpen]="true" [clrModalClosable]="!loading()" (clrModalOpenChange)="onOpenChange($event)">
+    <h3 class="modal-title">Save test plan</h3>
+    <div class="modal-body">
+      <p>The graph is valid. Choose a name to save this test plan.</p>
+      <clr-input-container>
+        <label>Test plan name</label>
+        <input clrInput type="text" [value]="name()" maxlength="255" placeholder="Enter a test plan name"
+          (input)="onNameInput($event)" />
+      </clr-input-container>
+      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" type="button" [disabled]="loading()" (click)="close.emit()">Cancel</button>
+      <button class="btn btn-primary" type="button" [disabled]="loading() || !nameValid()" (click)="create.emit()">
+        {{ loading() ? 'Saving…' : 'Save test plan' }}
+      </button>
+    </div>
+  </clr-modal>
+}

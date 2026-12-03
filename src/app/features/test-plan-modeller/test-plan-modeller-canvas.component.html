@@ -1,0 +1,201 @@
+<div class="canvas-viewport">
+<f-flow
+  fDraggable
+  (fCreateNode)="onCreateNode($event)"
+  (fCreateConnection)="onCreateConnection($event)"
+  (fDropToGroup)="onDropToGroup($event)"
+  (fDragEnded)="onDragEnded()"
+  (pointerdown)="onPointerDown($event)"
+>
+  <f-canvas fZoom>
+    <f-connection-for-create fBehavior="fixed" fType="segment">
+      <f-connection-marker-arrow type="f-connection-marker-end-all-states" />
+    </f-connection-for-create>
+
+    @for (group of graph.groups(); track group.id) {
+      <div
+        class="action-group"
+        fGroup
+        [fGroupId]="group.id"
+        [fGroupPosition]="group.position"
+        [fGroupSize]="group.size"
+        [fIncludePadding]="true"
+        [fAutoSizeToFitChildren]="true"
+        [fAutoExpandOnChildHit]="true"
+        fGroupSelectionDisabled
+        (fGroupPositionChange)="graph.moveGroup(group.id, $event)"
+        (fGroupSizeChange)="onResizeGroup(group.id, $event)"
+      >
+        <div class="action-group-header" fDragHandle>
+          <input
+            class="action-group-label"
+            type="text"
+            fDragBlocker
+            maxlength="255"
+            aria-label="Action group label"
+            [value]="group.label"
+            (input)="onGroupLabelInput(group.id, $event)"
+          />
+          <button
+            class="group-delete-button"
+            type="button"
+            fDragBlocker
+            aria-label="Delete action group"
+            (click)="graph.deleteGroup(group.id)"
+          >
+            <clr-icon shape="trash" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    }
+
+    @for (connection of graph.connections(); track connection.id) {
+      <f-connection
+        [fConnectionId]="connection.id"
+        [fOutputId]="connection.sourceConnectorId"
+        [fInputId]="connection.targetConnectorId"
+        fBehavior="fixed"
+        fType="segment"
+      >
+        <f-connection-marker-arrow type="f-connection-marker-end-all-states" />
+        <button
+          class="edge-delete-button"
+          type="button"
+          aria-label="Delete edge"
+          fConnectionContent
+          [position]="0.5"
+          [offset]="-14"
+          (click)="deleteConnection(connection.id, $event)"
+        >
+          <clr-icon shape="trash" aria-hidden="true" />
+        </button>
+      </f-connection>
+    }
+
+    @for (node of graph.nodes(); track node.id) {
+      <app-test-plan-action-node
+        class="element-node"
+        fNode
+        fDragHandle
+        [fNodeId]="node.id"
+        fMinimapClass="test-plan-minimap-node"
+        [fNodePosition]="node.position"
+        [fNodeParentId]="node.parentGroupId"
+        [attr.data-node-id]="node.id"
+        [node]="node"
+        [testDataSets]="testDataSets()"
+        [testDataLoading]="testDataLoading()"
+        [testDataError]="testDataError()"
+        (fNodePositionChange)="onMoveNode({ nodeId: node.id, position: $event })"
+        (deleteNode)="deleteNode($event)"
+      />
+    }
+  </f-canvas>
+
+  <f-selection-area />
+  <f-minimap [fMinSize]="2000" />
+</f-flow>
+
+<div class="viewport-actions" aria-live="polite">
+  @if (validationWarning()) {
+    <clr-alert clrAlertType="warning" [clrAlertClosable]="false" role="status">
+      <clr-alert-item>
+        <span class="alert-text"><strong>Test plan cannot be saved.</strong> {{ validationWarning() }}</span>
+      </clr-alert-item>
+    </clr-alert>
+  }
+
+  @if (message()) {
+    <span class="create-state success">{{ message() }}</span>
+  }
+
+  @if (error()) {
+    <span class="create-state error">{{ error() }}</span>
+  }
+
+  <div class="viewport-toolbar" aria-label="Modeller tools">
+    <button
+      class="canvas-tool-button viewport-tool-button primary"
+      type="button"
+      fDragBlocker
+      [disabled]="createLoading() || !canCreate()"
+      aria-label="Create test plan"
+      title="Create test plan"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="createPlan.emit($event)"
+    >
+      @if (createLoading()) { Saving… } @else { <clr-icon shape="plus" aria-hidden="true" /> }
+    </button>
+    <span class="viewport-toolbar-divider" aria-hidden="true"></span>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      aria-label="Show TestPlanDefinition JSON"
+      title="Show TestPlanDefinition JSON"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="previewDefinition.emit()"
+    >
+      <clr-icon shape="code" aria-hidden="true" />
+    </button>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      [attr.aria-label]="fullscreen() ? 'Exit fullscreen modeller' : 'Show modeller fullscreen'"
+      [title]="fullscreen() ? 'Exit fullscreen' : 'Fullscreen'"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="toggleFullscreen.emit()"
+    >
+      <clr-icon [attr.shape]="fullscreen() ? 'window-restore' : 'window-max'" aria-hidden="true" />
+    </button>
+    <span class="viewport-toolbar-divider" aria-hidden="true"></span>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      aria-label="Zoom in"
+      title="Zoom in"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="zoomIn()"
+    >
+      <clr-icon shape="zoom-in" aria-hidden="true" />
+    </button>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      aria-label="Zoom out"
+      title="Zoom out"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="zoomOut()"
+    >
+      <clr-icon shape="zoom-out" aria-hidden="true" />
+    </button>
+    <span class="viewport-toolbar-divider" aria-hidden="true"></span>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      aria-label="Reset view"
+      title="Reset view"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="resetView()"
+    >
+      <clr-icon shape="crosshairs" aria-hidden="true" />
+    </button>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      aria-label="Fit canvas to screen"
+      title="Fit canvas to screen"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="fitToScreen()"
+    >
+      <clr-icon shape="window-max" aria-hidden="true" />
+    </button>
+    <span class="viewport-toolbar-divider" aria-hidden="true"></span>
+  </div>
+</div>
+</div>

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ClarityIcons, ClrIcon, moonIcon, sunIcon } from '@clr/angular/icon';
-import { LucideClipboardCheck, LucideDatabaseSearch } from '@lucide/angular';
+import { LucideClipboardCheck, LucideDatabaseSearch, LucideDiagramFlowHorizontal } from '@lucide/angular';
 import { ThemeService } from './services/theme';
 import { WorkspaceContext } from './services/workspace-context';
 
@@ -9,19 +9,23 @@ ClarityIcons.addIcons(sunIcon, moonIcon);
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClrIcon, LucideClipboardCheck, LucideDatabaseSearch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClrIcon, LucideClipboardCheck, LucideDatabaseSearch, LucideDiagramFlowHorizontal],
   template: `
     <div class="main-container">
       <header class="header header-6">
         <div class="branding"><span class="title">Trails</span></div>
         <nav class="header-nav" aria-label="Main navigation">
           <a class="nav-link nav-text" [routerLink]="workspaceLink('data')" routerLinkActive="active" ariaCurrentWhenActive="page">
-            <svg lucideDatabaseSearch [size]="20" aria-hidden="true"></svg>
+            <svg lucideDatabaseSearch [size]="25" aria-hidden="true"></svg>
             Data management
           </a>
           <a class="nav-link nav-text" [routerLink]="workspaceLink('test-results')" routerLinkActive="active" ariaCurrentWhenActive="page">
-            <svg lucideClipboardCheck [size]="20" aria-hidden="true"></svg>
+            <svg lucideClipboardCheck [size]="25" aria-hidden="true"></svg>
             Test results
+          </a>
+          <a class="nav-link nav-text" [routerLink]="workspaceLink('test-plan-modeller')" routerLinkActive="active" ariaCurrentWhenActive="page">
+            <svg lucideDiagramFlowHorizontal [size]="25" aria-hidden="true"></svg>
+            Test plan modeller
           </a>
         </nav>
         <div class="header-actions">
@@ -43,10 +47,11 @@ export class AppComponent {
   readonly theme = inject(ThemeService);
   private readonly context = inject(WorkspaceContext);
 
-  workspaceLink(page: 'data' | 'test-results'): (string | number)[] {
+  workspaceLink(page: 'data' | 'test-results' | 'test-plan-modeller'): (string | number)[] {
     const application = this.context.applicationId();
     const stage = this.context.stageId();
-    if (!application) return ['/' + page];
+    if (!application || !stage) return ['/' + page];
+    if (page === 'test-plan-modeller') return ['/test-plan-modeller', 'applications', application, 'stages', stage];
     const path: (string | number)[] = ['/' + page, 'applications', application];
     if (stage) path.push('stages', stage, ...(page === 'data' ? ['elements'] : []));
     return path;

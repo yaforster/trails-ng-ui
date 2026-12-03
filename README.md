@@ -1,4 +1,4 @@
-# Trails · Clarity workspace preview
+# Trails · Clarity client
 
 Use Node 24 and the locked npm dependencies. From this directory:
 
@@ -7,7 +7,7 @@ npm ci
 npm run start
 ```
 
-Open the local URL printed by Angular’s Vite development server. Choose **Enter offline preview** without entering credentials. From Data management, switch Active/Retired, then use an active plan's Actions menu to open its run dialog or modeller. Escape closes the dialog. In Test results, search for `7653`, sort by timestamp, change page, or inspect a run and expand its browser, path and action. The inline action screenshot and login artwork are local crops of the supplied references.
+Open the local URL printed by Angular’s Vite development server. The client includes the offline preview and live-service workflows. In live mode, Data management and Test results use the configured Trails API. The Test plan modeller opens from the header or a plan's graph action; it loads the selected application/stage's active elements and test data, supports graph editing and definition import/export, and creates a test plan after graph validation. Opening a persisted plan is read/edit mode; since the API has no update operation, saving it creates another plan.
 
 The preview URLs under `/preview/` use local fixtures only. They are not authenticated sessions. Editing, account sign-in, execution, notification, downloads and printing are unavailable; nothing is submitted or persisted.
 

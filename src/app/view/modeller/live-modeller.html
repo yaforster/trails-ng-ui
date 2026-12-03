@@ -1,0 +1,47 @@
+<section class="modeller-page" #modellerShell aria-label="Test plan modeller">
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (!contextReady()) {
+    <div class="alert alert-info" role="status">Select an application and stage in Data management to build a test plan.</div>
+  } @else {
+    <div class="modeller-shell" [class.modeller-fullscreen]="fullscreen()" [attr.aria-busy]="loading() || saving()">
+      <app-test-plan-modeller-palette-sidebar
+        [utilityItems]="utilityPaletteItems"
+        [elementItems]="elementItems()"
+        [loading]="loading()"
+        [error]="error()"
+        [contextReady]="contextReady()"
+        (reload)="reload()" />
+      <app-test-plan-modeller-canvas
+        [testDataSets]="testDataSets()"
+        [testDataLoading]="loading()"
+        [testDataError]="error()"
+        [createLoading]="saving()"
+        [canCreate]="canSave()"
+        [validationWarning]="validationWarning()"
+        [message]="message()"
+        [error]="error()"
+        [fullscreen]="fullscreen()"
+        (createPlan)="openSaveDialog()"
+        (previewDefinition)="openDefinitionPreview()"
+        (toggleFullscreen)="toggleFullscreen()" />
+    </div>
+  }
+
+  <app-create-test-plan-dialog
+    [open]="saveDialogOpen()"
+    [loading]="saving()"
+    [name]="saveName()"
+    [error]="error()"
+    (openChange)="saveDialogOpen.set($event)"
+    (nameChange)="saveName.set($event)"
+    (close)="saveDialogOpen.set(false)"
+    (create)="saveTestPlan()" />
+  <app-test-plan-definition-preview-dialog
+    [open]="previewOpen()"
+    [definitionJson]="previewJson()"
+    [downloadFileName]="definitionFileName()"
+    [importError]="previewError()"
+    (close)="previewOpen.set(false)"
+    (draftChange)="clearPreviewError()"
+    (importDefinition)="importDefinition($event)" />
+</section>

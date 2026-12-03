@@ -8,7 +8,8 @@
 
 app-root { display: block; }
 .main-container { height: 100vh; height: 100dvh; }
-.main-container .content-container .content-area { min-width: 0; padding: var(--page-padding); }
+.main-container .content-container { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
+.main-container .content-container .content-area { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: var(--page-padding); }
 @media (max-width: 767.98px) {
   :root { --page-padding: var(--space-sm); --layout-gap: var(--space-sm); }
 }

@@ -1,0 +1,54 @@
+<aside class="element-sidebar" aria-label="Available elements">
+  <div class="palette-tools">
+    <button class="btn btn-sm btn-primary btn-icon palette-reload" type="button" aria-label="Reload elements" title="Reload elements"
+      [disabled]="loading() || !contextReady()" (click)="reload.emit()">
+      <svg lucideRefreshCw size="16" aria-hidden="true"></svg>
+    </button>
+  </div>
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  <section class="palette-list" aria-label="Available actions">
+    @if (!contextReady()) {
+      <div class="alert alert-info">Select an application and stage from Data management first.</div>
+    } @else if (loading()) {
+      <p role="status">Loading elements and test data…</p>
+    } @else {
+      <h3>Utility actions</h3>
+      @for (item of utilityItems(); track item.label) {
+        <button class="palette-item" type="button" fExternalItem [fExternalItemId]="'utility-' + item.label"
+          [fData]="item" [fPreviewMatchSize]="true" [title]="'Drag ' + item.label + ' onto the canvas'">
+          <span class="palette-item-content">
+            <svg class="palette-icon" [lucideIcon]="actionIcon(item.defaultActionType ?? null)" [size]="24" aria-hidden="true"></svg>
+            <span class="palette-label">{{ item.label }}</span>
+          </span>
+          <ng-template fExternalItemPreview>
+            <span class="palette-item-preview">
+              <svg class="palette-icon" [lucideIcon]="actionIcon(item.defaultActionType ?? null)" [size]="24" aria-hidden="true"></svg>
+              <span class="palette-label">{{ item.label }}</span>
+            </span>
+          </ng-template>
+        </button>
+      }
+      <h3>Elements</h3>
+      @if (elementItems().length === 0) {
+        <div class="alert alert-info">No active elements are available for this stage.</div>
+      } @else {
+        @for (item of elementItems(); track item.elementId ?? item.label) {
+          <button class="palette-item" type="button" fExternalItem
+            [fExternalItemId]="'element-' + (item.elementId ?? item.label)" [fData]="item"
+            [fPreviewMatchSize]="true" [title]="'Drag ' + item.label + ' onto the canvas'">
+            <span class="palette-item-content">
+              <svg class="palette-icon" [lucideIcon]="elementIcon(item.type)" [size]="24" aria-hidden="true"></svg>
+              <span class="palette-label">{{ item.label }}</span>
+            </span>
+            <ng-template fExternalItemPreview>
+              <span class="palette-item-preview">
+                <svg class="palette-icon" [lucideIcon]="elementIcon(item.type)" [size]="24" aria-hidden="true"></svg>
+                <span class="palette-label">{{ item.label }}</span>
+              </span>
+            </ng-template>
+          </button>
+        }
+      }
+    }
+  </section>
+</aside>

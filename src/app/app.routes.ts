@@ -23,6 +23,8 @@ const matchCatalogue: UrlMatcher = (segments, group) => {
 export const routes: Routes = [
   { path:'', pathMatch:'full', redirectTo:'data' },
   { path:'login', component:Login },
+  { path:'test-plan-modeller', loadComponent:() => import('./view/modeller/live-modeller').then(m => m.LiveModeller) },
+  { path:'test-plan-modeller/applications/:applicationId/stages/:stageId', loadComponent:() => import('./view/modeller/live-modeller').then(m => m.LiveModeller) },
   { path:'test-results/:applicationId/:stageId/:testRunId', component: LiveResultDetails },
   { matcher: matchCatalogue, component: Plans },
   { path:'**', redirectTo:'data' },

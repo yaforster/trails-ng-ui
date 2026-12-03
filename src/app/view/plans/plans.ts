@@ -123,8 +123,23 @@ export class Plans {
   openAdd(event: MouseEvent): void {
     const application = this.applicationId();
     const stage = this.stageId();
+    if (this.section() === 'plans' && application && stage) {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.router.navigate(['/test-plan-modeller', 'applications', application, 'stages', stage]);
+      return;
+    }
     if (this.section() === 'elements' && application && stage) {
       void this.elementWizard().open(application, stage, event.currentTarget as HTMLElement);
     }
+  }
+
+  openPlanModeller(row: Row): void {
+    const application = this.applicationId();
+    const stage = this.stageId();
+    if (!application || !stage) return;
+    void this.router.navigate(['/test-plan-modeller', 'applications', application, 'stages', stage], {
+      queryParams: { planId: row.id },
+    });
   }
 }
