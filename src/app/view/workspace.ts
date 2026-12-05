@@ -9,7 +9,7 @@ import { ClrVerticalNavModule } from '@clr/angular';
 <a clrVerticalNavLink routerLink="/preview/results" routerLinkActive="active" ariaCurrentWhenActive="page">Test results</a><div class="nav-divider"></div>
 <a clrVerticalNavLink routerLink="/login">Leave preview</a></clr-vertical-nav>
 <main class="clr-col-12 clr-col-md"><details open class="panel context"><summary><strong>Execution context</strong>　 Test App / Test stage</summary>
-<div class="controls"><label>Application<select disabled><option>Test App</option></select></label>
-<label>Stage<select disabled><option>Test stage</option></select></label></div></details>
+<div class="controls"><label>Application<span class="clr-select-wrapper"><select disabled><option>Test App</option></select></span></label>
+<label>Stage<span class="clr-select-wrapper"><select disabled><option>Test stage</option></select></span></label></div></details>
 <router-outlet/></main></div>`})
 export class Workspace { readonly route=inject(ActivatedRoute); }

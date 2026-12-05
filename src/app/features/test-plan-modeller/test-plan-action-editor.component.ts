@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { FFlowModule } from '@foblex/flow';
+import { ClrFormsModule } from '@clr/angular/forms';
 import type {
-  ActionDetailsType,
   ElementValueCheckSource,
   TestDataEntry,
   TestDataSet,
@@ -10,60 +11,26 @@ import type {
   ViewportMoveDirection,
   ViewportMoveUnit,
 } from '../../generated/hateoas/types.gen';
-import { actionTypeIcon } from './test-plan-modeller-action-icons';
 import {
-  TestPlanModellerGraphService,
+  TestPlanModellerService,
   type ElementFlowNode,
-  type ElementPaletteItem,
-} from './test-plan-modeller-graph.service';
+} from './test-plan-modeller.service';
 
 @Component({
   selector: 'app-test-plan-action-editor',
-  imports: [FFlowModule],
+  imports: [FFlowModule, ClrFormsModule, FormsModule],
   templateUrl: './test-plan-action-editor.component.html',
   styleUrl: '../../view/modeller/live-modeller.css',
   styles: [':host { display: contents; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestPlanActionEditorComponent {
-  protected readonly graph = inject(TestPlanModellerGraphService);
-  protected readonly actionTypeIcon = actionTypeIcon;
-  protected readonly openActionMenu = signal(false);
+  protected readonly graph = inject(TestPlanModellerService);
 
   readonly node = input.required<ElementFlowNode>();
   readonly testDataSets = input.required<TestDataSet[]>();
   readonly testDataLoading = input.required<boolean>();
   readonly testDataError = input.required<string | null>();
-
-  protected selectableActionTypes(
-    node: ElementPaletteItem & { action: { detailsType: ActionDetailsType | null } },
-  ): readonly ActionDetailsType[] {
-    if (node.defaultActionType) {
-      return [node.defaultActionType];
-    }
-
-    return this.graph.actionTypes.filter(
-      (actionType) =>
-        actionType !== 'LOCAL_STORAGE_SEARCH' &&
-        actionType !== 'SESSION_STORAGE_SEARCH' &&
-        actionType !== 'COOKIE_SEARCH' &&
-        actionType !== 'EXPLICIT_WAIT' &&
-        actionType !== 'DOWNLOADED_FILE_CHECK' &&
-        actionType !== 'DOWNLOADED_DOCUMENT_TEXT_CHECK' &&
-        actionType !== 'VIEWPORT_MOVE' &&
-        actionType !== 'COORDINATE_CLICK' &&
-        actionType !== 'RESIZE_VIEWPORT',
-    );
-  }
-
-  protected selectActionType(actionType: ActionDetailsType | null): void {
-    this.graph.updateActionType(this.node().id, actionType);
-    this.openActionMenu.set(false);
-  }
-
-  protected toggleActionMenu(): void {
-    this.openActionMenu.update((open: boolean) => !open);
-  }
 
   protected onValueComputationTypeChange(event: Event): void {
     this.graph.updateActionField(

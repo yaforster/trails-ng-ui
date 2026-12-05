@@ -1,53 +1,17 @@
 <section class="action-editor" fDragBlocker>
   @let currentNode = node();
-  <label>
-    <span>Action</span>
-    <div class="action-select">
-      <button
-        class="action-select-trigger"
-        type="button"
-        [class.placeholder]="currentNode.action.detailsType === null"
-        (click)="toggleActionMenu()"
-      >
-        <span class="action-select-glyph" aria-hidden="true">{{ actionTypeIcon(currentNode.action.detailsType) }}</span>
-        <span>{{ currentNode.action.detailsType ?? 'Select action' }}</span>
-        <span aria-hidden="true">⌄</span>
-      </button>
-
-      @if (openActionMenu()) {
-        <div class="action-select-menu">
-          @if (!currentNode.defaultActionType) {
-            <button
-              type="button"
-              class="action-select-option muted"
-              (click)="selectActionType(null)"
-            >
-              <span>Select action</span>
-            </button>
-          }
-          @for (actionType of selectableActionTypes(currentNode); track actionType) {
-            <button
-              type="button"
-              class="action-select-option"
-              (click)="selectActionType(actionType)"
-            >
-              <span class="action-select-glyph" aria-hidden="true">{{ actionTypeIcon(actionType) }}</span>
-              <span>{{ actionType }}</span>
-            </button>
-          }
-        </div>
-      }
-    </div>
-  </label>
 
   @if (graph.needsStorageKey(currentNode.action.detailsType)) {
     <label>
       <span>Storage key</span>
       <input
+        clrInput
         type="text"
         [value]="currentNode.action.storageKey"
+        [ngModel]="currentNode.action.storageKey"
+        [ngModelOptions]="{ standalone: true }"
         (input)="onTextFieldChange($event, 'storageKey')"
-      />
+      class="clr-input" />
     </label>
   }
 
@@ -55,10 +19,13 @@
     <label>
       <span>Cookie name</span>
       <input
+        clrInput
         type="text"
         [value]="currentNode.action.cookieName"
+        [ngModel]="currentNode.action.cookieName"
+        [ngModelOptions]="{ standalone: true }"
         (input)="onTextFieldChange($event, 'cookieName')"
-      />
+      class="clr-input" />
     </label>
   }
 
@@ -66,343 +33,414 @@
     <label>
       <span>Downloaded file name</span>
       <input
+        clrInput
         type="text"
         [value]="currentNode.action.downloadedFileName"
+          required
+        [ngModel]="currentNode.action.downloadedFileName"
+        [ngModelOptions]="{ standalone: true }"
         placeholder="report.pdf"
         (input)="onTextFieldChange($event, 'downloadedFileName')"
-      />
+      class="clr-input" />
     </label>
   }
 
   @if (graph.needsDownloadedDocumentText(currentNode.action.detailsType)) {
-    <label>
-      <span>Downloaded document name</span>
-      <input
-        type="text"
-        [value]="currentNode.action.downloadedDocumentFileName"
-        placeholder="report.pdf"
-        (input)="onTextFieldChange($event, 'downloadedDocumentFileName')"
-      />
-    </label>
+    <div class="clr-row field-grid">
+      <label class="clr-col-12 clr-col-lg-6">
+        <span>Downloaded document name</span>
+        <input
+          clrInput
+          type="text"
+          [value]="currentNode.action.downloadedDocumentFileName"
+          required
+          [ngModel]="currentNode.action.downloadedDocumentFileName"
+          [ngModelOptions]="{ standalone: true }"
+          placeholder="report.pdf"
+          (input)="onTextFieldChange($event, 'downloadedDocumentFileName')"
+          class="clr-input"
+        />
+      </label>
+
+      <label class="checkbox-field clr-checkbox-wrapper clr-col-12 clr-col-lg-6">
+        <input
+          clrCheckbox
+          type="checkbox"
+          [checked]="currentNode.action.downloadedDocumentCaseSensitive"
+          [ngModel]="currentNode.action.downloadedDocumentCaseSensitive"
+          [ngModelOptions]="{ standalone: true }"
+          (change)="onDownloadedDocumentCaseSensitiveChange($event)"
+        />
+        <span class="clr-control-label">Case-sensitive match</span>
+      </label>
+    </div>
 
     <label>
       <span>Expected document text</span>
       <textarea
+        clrTextarea
         rows="3"
         [value]="currentNode.action.downloadedDocumentExpectedText"
+          required
+        [ngModel]="currentNode.action.downloadedDocumentExpectedText"
+        [ngModelOptions]="{ standalone: true }"
         placeholder="Approved"
         (input)="onTextFieldChange($event, 'downloadedDocumentExpectedText')"
+        class="clr-textarea"
       ></textarea>
-    </label>
-
-    <label class="checkbox-field">
-      <input
-        type="checkbox"
-        [checked]="currentNode.action.downloadedDocumentCaseSensitive"
-        (change)="onDownloadedDocumentCaseSensitiveChange($event)"
-      />
-      <span>Case-sensitive match</span>
     </label>
   }
 
   @if (graph.needsViewportMove(currentNode.action.detailsType)) {
-    <label>
-      <span>Movement</span>
-      <select
-        [value]="currentNode.action.viewportMovement"
-        (change)="onViewportMovementChange($event)"
-      >
-        @for (movement of graph.viewportMovements; track movement) {
-          <option [value]="movement">{{ movement }}</option>
-        }
-      </select>
-    </label>
+    <div class="clr-row field-grid">
+      <label class="clr-col-12 clr-col-lg-6">
+        <span>Movement</span>
+        <span class="clr-select-wrapper">
+          <select
+            clrSelect
+            [value]="currentNode.action.viewportMovement"
+            [ngModel]="currentNode.action.viewportMovement"
+            [ngModelOptions]="{ standalone: true }"
+            (change)="onViewportMovementChange($event)"
+          >
+            @for (movement of graph.viewportMovements; track movement) {
+              <option [value]="movement">{{ movement }}</option>
+            }
+          </select>
+        </span>
+      </label>
+      <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6">
+        <label>Delay after move (milliseconds)</label>
+        <input
+          clrNumberInput
+        type="number"
+        min="0"
+        step="1"
+        [value]="currentNode.action.viewportDelayAfterMoveMillis"
+        [ngModel]="currentNode.action.viewportDelayAfterMoveMillis"
+        [ngModelOptions]="{ standalone: true }"
+        (input)="onNumberFieldChange($event, 'viewportDelayAfterMoveMillis')"
+        />
+      </clr-number-input-container>
+    </div>
 
     @if (
       currentNode.action.viewportMovement === 'SCROLL_BY' ||
       currentNode.action.viewportMovement === 'PAGE_FLIP'
     ) {
-      <div class="field-grid">
-        <label>
+      <div class="clr-row field-grid">
+        <label class="clr-col-12 clr-col-lg-6">
           <span>Direction</span>
-          <select
+          <span class="clr-select-wrapper"><select
+            clrSelect
             [value]="currentNode.action.viewportDirection"
+            [ngModel]="currentNode.action.viewportDirection"
+            [ngModelOptions]="{ standalone: true }"
             (change)="onViewportDirectionChange($event)"
           >
             @for (direction of graph.viewportDirections; track direction) {
               <option [value]="direction">{{ direction }}</option>
             }
-          </select>
+          </select></span>
         </label>
-        <label>
-          <span>Amount</span>
-          <input
+        <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>Amount</label><input clrNumberInput
             type="number"
             min="0"
             step="0.1"
             [value]="currentNode.action.viewportAmount"
+            [ngModel]="currentNode.action.viewportAmount"
+            [ngModelOptions]="{ standalone: true }"
             (input)="onNumberFieldChange($event, 'viewportAmount')"
-          />
-        </label>
+          /></clr-number-input-container>
       </div>
     }
 
     @if (currentNode.action.viewportMovement === 'SCROLL_BY') {
       <label>
         <span>Unit</span>
-        <select [value]="currentNode.action.viewportUnit" (change)="onViewportUnitChange($event)">
+        <span class="clr-select-wrapper"><select [value]="currentNode.action.viewportUnit" (change)="onViewportUnitChange($event)">
           @for (unit of graph.viewportUnits; track unit) {
             <option [value]="unit">{{ unit }}</option>
           }
-        </select>
+        </select></span>
       </label>
     }
 
-    <label>
-      <span>Delay after move (milliseconds)</span>
-      <input
-        type="number"
-        min="0"
-        step="1"
-        [value]="currentNode.action.viewportDelayAfterMoveMillis"
-        (input)="onNumberFieldChange($event, 'viewportDelayAfterMoveMillis')"
-      />
-    </label>
   }
 
   @if (graph.needsCoordinateClick(currentNode.action.detailsType)) {
-    <div class="field-grid">
-      <label>
-        <span>X coordinate</span>
-        <input
+    <div class="clr-row field-grid">
+      <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>X coordinate</label><input clrNumberInput
           type="number"
           min="0"
           max="2147483647"
           step="1"
+          required
           [value]="coordinateInputValue(currentNode.action.xCoordinate)"
+          [ngModel]="coordinateInputValue(currentNode.action.xCoordinate)"
+          [ngModelOptions]="{ standalone: true }"
           (input)="onCoordinateChange($event, 'xCoordinate')"
-        />
-      </label>
-      <label>
-        <span>Y coordinate</span>
-        <input
+        /></clr-number-input-container>
+      <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>Y coordinate</label><input clrNumberInput
           type="number"
           min="0"
           max="2147483647"
           step="1"
+          required
           [value]="coordinateInputValue(currentNode.action.yCoordinate)"
+          [ngModel]="coordinateInputValue(currentNode.action.yCoordinate)"
+          [ngModelOptions]="{ standalone: true }"
           (input)="onCoordinateChange($event, 'yCoordinate')"
-        />
-      </label>
+        /></clr-number-input-container>
     </div>
     <p>Viewport CSS pixels from the visible top-left corner.</p>
   }
 
   @if (graph.needsViewportResize(currentNode.action.detailsType)) {
-    <div class="field-grid">
-      <label>
-        <span>Viewport width</span>
-        <input
+    <div class="clr-row field-grid">
+      <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>Viewport width</label><input clrNumberInput
           type="number"
           min="1"
           max="2147483647"
           step="1"
+          required
           [value]="viewportDimensionInputValue(currentNode.action.viewportWidth)"
+          [ngModel]="viewportDimensionInputValue(currentNode.action.viewportWidth)"
+          [ngModelOptions]="{ standalone: true }"
           (input)="onViewportDimensionChange($event, 'viewportWidth')"
-        />
-      </label>
-      <label>
-        <span>Viewport height</span>
-        <input
+        /></clr-number-input-container>
+      <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>Viewport height</label><input clrNumberInput
           type="number"
           min="1"
           max="2147483647"
           step="1"
+          required
           [value]="viewportDimensionInputValue(currentNode.action.viewportHeight)"
+          [ngModel]="viewportDimensionInputValue(currentNode.action.viewportHeight)"
+          [ngModelOptions]="{ standalone: true }"
           (input)="onViewportDimensionChange($event, 'viewportHeight')"
-        />
-      </label>
+        /></clr-number-input-container>
     </div>
     <p>Exact visible viewport CSS pixels (window.innerWidth × window.innerHeight).</p>
   }
 
   @if (graph.needsElementValueTarget(currentNode.action.detailsType)) {
-    <div class="field-grid">
-      <label>
+    <div class="clr-row field-grid">
+      <label class="clr-col-12 clr-col-lg-6">
         <span>Read from</span>
-        <select
+        <span class="clr-select-wrapper"><select
+            clrSelect
           [value]="currentNode.action.elementValueSource"
+          [ngModel]="currentNode.action.elementValueSource"
+          [ngModelOptions]="{ standalone: true }"
           (change)="onElementValueSourceChange($event)"
         >
           @for (source of graph.elementValueSources; track source) {
             <option [value]="source">{{ source }}</option>
           }
-        </select>
+        </select></span>
       </label>
-      <label>
+      <label class="clr-col-12 clr-col-lg-6">
         <span>Name to read</span>
         <input
+          clrInput
           type="text"
           [value]="currentNode.action.elementValueName"
+          required
+          [ngModel]="currentNode.action.elementValueName"
+          [ngModelOptions]="{ standalone: true }"
           (input)="onTextFieldChange($event, 'elementValueName')"
-        />
+        class="clr-input" />
       </label>
     </div>
   }
 
   @if (currentNode.action.detailsType === 'TYPING') {
-    <label class="checkbox-field">
-      <input
-        type="checkbox"
-        [checked]="currentNode.action.clearBeforeTyping"
-        (change)="onClearBeforeTypingChange($event)"
-      />
-      <span>Clear field before typing</span>
-    </label>
-
-    @if (currentNode.action.clearBeforeTyping) {
-      <label>
-        <span>Delay after clear (milliseconds)</span>
+    <div class="clr-row field-grid">
+      <label class="checkbox-field clr-checkbox-wrapper clr-col-12 clr-col-lg-8">
         <input
+          clrCheckbox
+          type="checkbox"
+          [checked]="currentNode.action.clearBeforeTyping"
+          [ngModel]="currentNode.action.clearBeforeTyping"
+          [ngModelOptions]="{ standalone: true }"
+          (change)="onClearBeforeTypingChange($event)"
+        />
+        <span class="clr-control-label">Clear field before typing</span>
+      </label>
+
+      @if (currentNode.action.clearBeforeTyping) {
+        <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-4"><label>Delay after clear (milliseconds)</label><input clrNumberInput
           type="number"
           min="0"
           step="1"
           [value]="currentNode.action.delayAfterClearMillis"
+          [ngModel]="currentNode.action.delayAfterClearMillis"
+          [ngModelOptions]="{ standalone: true }"
           (input)="onNumberFieldChange($event, 'delayAfterClearMillis')"
-        />
-      </label>
-    }
+          /></clr-number-input-container>
+      }
+    </div>
   }
 
   @if (currentNode.action.detailsType === 'EXPLICIT_WAIT') {
-    <label>
-      <span>Delay time (milliseconds)</span>
-      <input
+    <clr-number-input-container class="action-number-field"><label>Delay time (milliseconds)</label><input clrNumberInput
         type="number"
         min="0"
         step="1"
         [value]="currentNode.action.delayMillis"
+        [ngModel]="currentNode.action.delayMillis"
+        [ngModelOptions]="{ standalone: true }"
         (input)="onNumberFieldChange($event, 'delayMillis')"
-      />
-    </label>
+      /></clr-number-input-container>
   }
 
   @if (graph.needsValueComputation(currentNode.action.detailsType)) {
-    <label>
+    <div class="clr-row field-grid">
+    <label class="clr-col-6">
       <span>Value source</span>
-      <select
+      <span class="clr-select-wrapper"><select
+            clrSelect
         [value]="currentNode.action.valueComputationType"
+        [ngModel]="currentNode.action.valueComputationType"
+        [ngModelOptions]="{ standalone: true }"
         (change)="onValueComputationTypeChange($event)"
       >
         @for (computationType of graph.valueComputationTypes; track computationType) {
           <option [value]="computationType">{{ computationType }}</option>
         }
-      </select>
+      </select></span>
     </label>
 
     @switch (currentNode.action.valueComputationType) {
       @case ('FIXED') {
-        <label>
+        <label class="clr-col-6">
           <span>Value</span>
           <input
+            clrInput
             type="text"
             [value]="currentNode.action.value"
+            [ngModel]="currentNode.action.value"
+            [ngModelOptions]="{ standalone: true }"
             (input)="onTextFieldChange($event, 'value')"
-          />
+          class="clr-input" />
         </label>
       }
       @case ('RELATIVE_DATE') {
-        <div class="field-grid">
-          <label>
-            <span>Offset days</span>
-            <input
+        <div class="clr-row field-grid clr-col-12">
+          <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>Offset days</label><input clrNumberInput
               type="number"
               [value]="currentNode.action.offsetDays"
+              [ngModel]="currentNode.action.offsetDays"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onNumberFieldChange($event, 'offsetDays')"
-            />
-          </label>
-          <label>
+            /></clr-number-input-container>
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Format</span>
             <input
+              clrInput
               type="text"
               [value]="currentNode.action.formatPattern"
+              [ngModel]="currentNode.action.formatPattern"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onTextFieldChange($event, 'formatPattern')"
-            />
+            class="clr-input" />
           </label>
         </div>
       }
       @case ('RANDOM') {
-        <div class="field-grid">
-          <label>
+        <div class="clr-row field-grid clr-col-12">
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Prefix</span>
             <input
+              clrInput
               type="text"
               [value]="currentNode.action.prefix"
+              [ngModel]="currentNode.action.prefix"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onTextFieldChange($event, 'prefix')"
-            />
+            class="clr-input" />
           </label>
-          <label>
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Suffix</span>
             <input
+              clrInput
               type="text"
               [value]="currentNode.action.suffix"
+              [ngModel]="currentNode.action.suffix"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onTextFieldChange($event, 'suffix')"
-            />
+            class="clr-input" />
           </label>
-          <label>
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Characters</span>
             <input
+              clrInput
               type="text"
               [value]="currentNode.action.charPool"
+              [ngModel]="currentNode.action.charPool"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onTextFieldChange($event, 'charPool')"
-            />
+            class="clr-input" />
           </label>
-          <label>
-            <span>Length</span>
-            <input
+          <clr-number-input-container class="action-number-field clr-col-12 clr-col-lg-6"><label>Length</label><input clrNumberInput
               type="number"
               [value]="currentNode.action.randomStringLength"
+              [ngModel]="currentNode.action.randomStringLength"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onNumberFieldChange($event, 'randomStringLength')"
-            />
-          </label>
+            /></clr-number-input-container>
         </div>
       }
       @case ('TIMESTAMP_NOW') {
-        <label>
+        <label class="clr-col-12 clr-col-lg-6">
           <span>Format</span>
           <input
+            clrInput
             type="text"
             [value]="currentNode.action.formatPattern"
+            [ngModel]="currentNode.action.formatPattern"
+            [ngModelOptions]="{ standalone: true }"
             (input)="onTextFieldChange($event, 'formatPattern')"
-          />
+          class="clr-input" />
         </label>
       }
       @case ('SYSTEM_VAR') {
-        <div class="field-grid">
-          <label>
+        <div class="clr-row field-grid clr-col-12">
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Variable</span>
             <input
+              clrInput
               type="text"
               [value]="currentNode.action.variableName"
+              [ngModel]="currentNode.action.variableName"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onTextFieldChange($event, 'variableName')"
-            />
+            class="clr-input" />
           </label>
-          <label>
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Default</span>
             <input
+              clrInput
               type="text"
               [value]="currentNode.action.defaultValue"
+              [ngModel]="currentNode.action.defaultValue"
+              [ngModelOptions]="{ standalone: true }"
               (input)="onTextFieldChange($event, 'defaultValue')"
-            />
+            class="clr-input" />
           </label>
         </div>
       }
       @case ('TEST_DATA') {
-        <div class="field-grid">
-          <label>
+        <div class="clr-row field-grid clr-col-12">
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Profile</span>
-            <select
+            <span class="clr-select-wrapper"><select
+            clrSelect
+              required
               [value]="currentNode.action.testDataId ?? ''"
+              [ngModel]="currentNode.action.testDataId ?? ''"
+              [ngModelOptions]="{ standalone: true }"
               [disabled]="testDataLoading()"
               (change)="onTestDataProfileChange($event)"
             >
@@ -416,12 +454,16 @@
               @for (testDataSet of testDataSets(); track testDataSet.id) {
                 <option [value]="testDataSet.id">{{ testDataProfileLabel(testDataSet) }}</option>
               }
-            </select>
+            </select></span>
           </label>
-          <label>
+          <label class="clr-col-12 clr-col-lg-6">
             <span>Key</span>
-            <select
+            <span class="clr-select-wrapper"><select
+            clrSelect
+              required
               [value]="currentNode.action.key"
+              [ngModel]="currentNode.action.key"
+              [ngModelOptions]="{ standalone: true }"
               [disabled]="testDataEntriesForNode().length === 0"
               (change)="onTestDataKeyChange($event)"
             >
@@ -429,19 +471,20 @@
               @for (entry of testDataEntriesForNode(); track entry.key) {
                 <option [value]="entry.key">{{ testDataEntryLabel(entry) }}</option>
               }
-            </select>
+            </select></span>
           </label>
         </div>
         @if (testDataError()) {
-          <p class="field-error">{{ testDataError() }}</p>
+          <p class="field-error clr-col-12">{{ testDataError() }}</p>
         } @else if (!testDataLoading() && testDataSets().length === 0) {
-          <p class="field-error">No active test data profiles are available.</p>
+          <p class="field-error clr-col-12">No active test data profiles are available.</p>
         } @else if (
           currentNode.action.testDataId !== null && testDataEntriesForNode().length === 0
         ) {
-          <p class="field-error">The selected profile has no key-value pairs.</p>
+          <p class="field-error clr-col-12">The selected profile has no key-value pairs.</p>
         }
       }
     }
+    </div>
   }
 </section>

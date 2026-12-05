@@ -12,7 +12,7 @@ import type { CatalogueRow } from '../../services/catalogue-workspace';
     <div class="filters results-filters">
       <label>Search ID
         <input type="search" [value]="search()" (input)="searchChange.emit($any($event.target).value)"
-          placeholder="Search ID" />
+          placeholder="Search ID" class="clr-input" />
       </label>
       <button type="button" class="btn" [disabled]="loading() || !stageId()" (click)="reload.emit()">Reload</button>
     </div>

@@ -18,6 +18,25 @@ import { WorkspaceContext } from '../../services/workspace-context';
 ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
 
 type Row = CatalogueRow;
+type DataManagementRow = CatalogueRow & {
+  gridLabel: string;
+  gridContext: string;
+};
+
+function prepareDataManagementRow(row: CatalogueRow, section: string): DataManagementRow {
+  const isDeployment = section === 'deployments';
+  return {
+    ...row,
+    gridLabel: isDeployment ? row.version ?? '—' : row.label ?? row.name ?? '—',
+    gridContext: isDeployment
+      ? row.deployedAt ?? '—'
+      : row.retired === true
+        ? 'Retired'
+        : row.retired === false
+          ? 'Active'
+          : '—',
+  };
+}
 
 @Component({
   imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
@@ -63,6 +82,9 @@ export class Plans {
       ? rows.sort((a, b) => String(b.timestamp ?? '').localeCompare(String(a.timestamp ?? '')))
       : rows;
   });
+  readonly dataManagementRows = computed(() =>
+    this.visibleRows().map(row => prepareDataManagementRow(row, this.section())),
+  );
   readonly loading = this.catalogue.loading;
   readonly error = this.catalogue.error;
   readonly applicationId = computed(() => Number(this.params().get('applicationId')) || null);

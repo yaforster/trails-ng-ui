@@ -1,4 +1,4 @@
-import type { ElementPaletteItem } from './test-plan-modeller-graph.service';
+import type { ElementPaletteItem } from './test-plan-modeller.service';
 
 export const utilityPaletteItems: readonly ElementPaletteItem[] = [
   {

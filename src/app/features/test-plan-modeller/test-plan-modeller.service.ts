@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { IPoint } from '@foblex/2d';
-import type { ActionDetailsType, Element, TestPlanDefinition } from '../../generated/hateoas/types.gen';
+import type { ActionDetailsType, Element, TestDataSet, TestPlanDefinition } from '../../generated/hateoas/types.gen';
 import {
   actionTypes, createDefaultActionFormState, elementValueSources, valueComputationTypes,
   viewportDirections, viewportMovements, viewportUnits,
@@ -14,13 +14,15 @@ import {
 } from './test-plan-graph-groups';
 import { TestPlanGraphValidationService } from './test-plan-graph-validation.service';
 import { TestPlanModellerQueuedDefinitionStore } from './test-plan-modeller-queued-definition.store';
+import { TestPlanModellerWorkspace } from '../../services/test-plan-modeller';
 
 export type { ActionFormState, ElementFlowConnection, ElementFlowGroup, ElementFlowNode, ElementPaletteItem } from './test-plan-modeller-graph.models';
 
 @Injectable({ providedIn: 'root' })
-export class TestPlanModellerGraphService {
+export class TestPlanModellerService {
   private readonly queuedDefinitions = inject(TestPlanModellerQueuedDefinitionStore);
   private readonly validation = inject(TestPlanGraphValidationService);
+  private readonly workspace = inject(TestPlanModellerWorkspace);
   readonly actionTypes = actionTypes;
   readonly valueComputationTypes = valueComputationTypes;
   readonly elementValueSources = elementValueSources;
@@ -30,7 +32,16 @@ export class TestPlanModellerGraphService {
   readonly nodes = signal<ElementFlowNode[]>([]);
   readonly connections = signal<ElementFlowConnection[]>([]);
   readonly groups = signal<ElementFlowGroup[]>([]);
+  readonly elements = signal<Element[]>([]);
+  readonly testDataSets = signal<TestDataSet[]>([]);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly message = signal('');
   private readonly planLabel = signal('Modelled test plan');
+  private workspaceRequest = 0;
+  private canvasGeneration = 0;
+  private pendingSaves = 0;
   private nextNodeReferenceId = 1;
   private nextConnectionId = 1;
   private nextGroupId = 1;
@@ -47,7 +58,71 @@ export class TestPlanModellerGraphService {
   });
   readonly canSaveTestPlanDefinition = computed(() => this.testPlanDefinitionValidationError() === null);
 
+  async loadWorkspace(applicationId: number | null, stageId: number | null, planId: number | null): Promise<void> {
+    const request = ++this.workspaceRequest;
+    this.resetWorkspace(applicationId, stageId);
+    if (!applicationId || !stageId) return;
+
+    this.loading.set(true);
+    try {
+      const [resources] = await Promise.all([
+        this.workspace.load(applicationId, stageId),
+        this.validation.loadServerLimits(),
+      ]);
+      if (!this.isCurrentWorkspaceRequest(request)) return;
+      this.elements.set(resources.elements);
+      this.testDataSets.set(resources.testDataSets);
+      await this.loadSavedPlan(request, applicationId, stageId, planId, resources.elements);
+    } catch (error) {
+      if (this.isCurrentWorkspaceRequest(request)) {
+        this.error.set(error instanceof Error ? error.message : 'The modeller could not be loaded.');
+      }
+    } finally {
+      if (this.isCurrentWorkspaceRequest(request)) this.loading.set(false);
+    }
+  }
+
+  async createTestPlan(applicationId: number, stageId: number, label: string): Promise<boolean> {
+    const normalizedLabel = label.trim();
+    if (!applicationId || !stageId || !normalizedLabel || !this.canSaveTestPlanDefinition() || this.saving()) {
+      return false;
+    }
+
+    const request = this.workspaceRequest;
+    this.updatePlanLabel(normalizedLabel);
+    this.pendingSaves++;
+    this.saving.set(true);
+    this.error.set('');
+    this.message.set('');
+    try {
+      const savedPlan = await this.workspace.create(applicationId, stageId, this.testPlanDefinition());
+      if (this.isCurrentWorkspaceRequest(request)) {
+        this.message.set(`Test plan “${savedPlan.label ?? normalizedLabel}” was created.`);
+      }
+      return true;
+    } catch (error) {
+      if (this.isCurrentWorkspaceRequest(request)) {
+        this.error.set(error instanceof Error ? error.message : 'The test plan could not be saved.');
+      }
+      return false;
+    } finally {
+      this.pendingSaves--;
+      this.saving.set(this.pendingSaves > 0);
+    }
+  }
+
+  importDefinitionForCurrentWorkspace(definition: TestPlanDefinition): void {
+    this.importDefinition(definition, this.elements());
+    this.message.set('Test plan definition imported.');
+  }
+
+  clearFeedback(): void {
+    this.error.set('');
+    this.message.set('');
+  }
+
   reset(): void {
+    this.canvasGeneration++;
     this.nodes.set([]); this.connections.set([]); this.groups.set([]);
     this.planLabel.set('Modelled test plan');
     this.nextNodeReferenceId = 1; this.nextConnectionId = 1; this.nextGroupId = 1;
@@ -63,7 +138,7 @@ export class TestPlanModellerGraphService {
   }
 
   importDefinition(definition: TestPlanDefinition, elements: Element[]): void {
-    const graph = importGraphDefinition(definition, elements);
+    const graph = importGraphDefinition(definition, elements, `canvas-${++this.canvasGeneration}`);
     this.planLabel.set(graph.label);
     this.nodes.set(graph.nodes);
     this.connections.set(graph.connections);
@@ -96,7 +171,7 @@ export class TestPlanModellerGraphService {
   addNode(item: ElementPaletteItem, position: IPoint): void {
     const referenceId = this.nextNodeReferenceId++;
     this.nodes.update(nodes => [...nodes, {
-      ...item, id: `action-${referenceId}`, label: '', elementLabel: item.label,
+      ...item, id: `canvas-${this.canvasGeneration}-action-${referenceId}`, label: '', elementLabel: item.label,
       referenceId, position, parentGroupId: null,
       action: { ...createDefaultActionFormState(), detailsType: item.defaultActionType ?? null },
     }]);
@@ -122,11 +197,14 @@ export class TestPlanModellerGraphService {
   }
 
   connect(sourceConnectorId: string, targetConnectorId: string): void {
+    if (!sourceConnectorId.endsWith(':right:out') || !targetConnectorId.endsWith(':left:in')) return;
     const sourceNodeId = this.getNodeIdFromConnector(sourceConnectorId);
     const targetNodeId = this.getNodeIdFromConnector(targetConnectorId);
-    if (!sourceNodeId || !targetNodeId || sourceNodeId === targetNodeId || this.hasConnection(sourceNodeId, targetNodeId)) return;
+    const nodeIds = new Set(this.nodes().map(node => node.id));
+    if (!sourceNodeId || !targetNodeId || !nodeIds.has(sourceNodeId) || !nodeIds.has(targetNodeId) ||
+        sourceNodeId === targetNodeId || this.hasConnection(sourceNodeId, targetNodeId)) return;
     this.connections.update(edges => [...edges, {
-      id: `connection-${this.nextConnectionId++}`, sourceNodeId, targetNodeId, sourceConnectorId, targetConnectorId,
+      id: `connection-${this.canvasGeneration}-${this.nextConnectionId++}`, sourceNodeId, targetNodeId, sourceConnectorId, targetConnectorId,
     }]);
   }
 
@@ -173,5 +251,32 @@ export class TestPlanModellerGraphService {
   private getNodeIdFromConnector(connectorId: string): string | null {
     const suffix = connectorId.indexOf(':');
     return suffix > 0 ? connectorId.slice(0, suffix) : null;
+  }
+
+  private resetWorkspace(applicationId: number | null, stageId: number | null): void {
+    this.reset();
+    this.elements.set([]);
+    this.testDataSets.set([]);
+    this.error.set('');
+    this.message.set('');
+    if (!applicationId || !stageId) this.loading.set(false);
+  }
+
+  private async loadSavedPlan(
+    request: number,
+    applicationId: number,
+    stageId: number,
+    planId: number | null,
+    elements: Element[],
+  ): Promise<void> {
+    if (!planId) return;
+    const definition = await this.workspace.loadDefinition(applicationId, stageId, planId);
+    if (!this.isCurrentWorkspaceRequest(request)) return;
+    this.importDefinition(definition, elements);
+    this.message.set(`Viewing “${definition.label ?? `test plan ${planId}`}”. Saving creates a new test plan.`);
+  }
+
+  private isCurrentWorkspaceRequest(request: number): boolean {
+    return request === this.workspaceRequest;
   }
 }

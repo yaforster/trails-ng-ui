@@ -11,18 +11,18 @@
     @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
 
         <label>Application
-          <select [value]="application() ?? ''" [disabled]="busy()" (change)="selectApplication(+$any($event.target).value)">
+          <span class="clr-select-wrapper"><select [value]="application() ?? ''" [disabled]="busy()" (change)="selectApplication(+$any($event.target).value)">
             <option value="">Select an application</option>
             @for (item of applications(); track item.id) { <option [value]="item.id" [selected]="item.id === application()">{{item.label ?? item.name}}</option> }
-          </select>
+          </select></span>
         </label>
         <div class="stage-controls">
           <label>Stage
-            <select [value]="stage() ?? ''" [disabled]="busy() || loadingStages()"
+            <span class="clr-select-wrapper"><select [value]="stage() ?? ''" [disabled]="busy() || loadingStages()"
               (change)="stage.set(+$any($event.target).value || null)">
               <option value="">Select a stage</option>
               @for (item of stages(); track item.id) { <option [value]="item.id" [selected]="item.id === stage()">{{item.label ?? item.name}}</option> }
-            </select>
+            </select></span>
           </label>
           <button type="button" class="btn btn-sm btn-primary btn-icon reload-context"
             aria-label="Reload applications and stages" title="Reload applications and stages"
@@ -37,23 +37,23 @@
     @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
 
         <label>Element type
-          <select [value]="type()" (change)="type.set($any($event.target).value)">
+          <span class="clr-select-wrapper"><select [value]="type()" (change)="type.set($any($event.target).value)">
             <option value="">Select a type</option>
             @for (item of types; track item) { <option [value]="item">{{item}}</option> }
-          </select>
+          </select></span>
         </label>
         <label>Locator type
-          <select [value]="locatorType()" (change)="locatorType.set($any($event.target).value)">
+          <span class="clr-select-wrapper"><select [value]="locatorType()" (change)="locatorType.set($any($event.target).value)">
             @for (item of locatorTypes; track item) { <option [value]="item">{{item}}</option> }
-          </select>
+          </select></span>
         </label>
-        <label>Locator <input type="text" [value]="locator()" (input)="locator.set($any($event.target).value)" /></label>
+        <label>Locator <input type="text" [value]="locator()" (input)="locator.set($any($event.target).value)" class="clr-input" /></label>
   </clr-wizard-page>
   <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !labelValid()" (clrWizardPageOnLoad)="step.set(2)">
     <ng-template clrPageTitle>Name</ng-template>
     @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
 
-        <label>Label <input type="text" [value]="label()" (input)="label.set($any($event.target).value)" /></label>
+        <label>Label <input type="text" [value]="label()" (input)="label.set($any($event.target).value)" class="clr-input" /></label>
   </clr-wizard-page>
   <clr-wizard-page [clrWizardPagePreviousDisabled]="!!createdId()"  [clrWizardPageNextDisabled]="busy()" (clrWizardPageOnLoad)="step.set(3)">
     <ng-template clrPageTitle>Screenshot</ng-template>

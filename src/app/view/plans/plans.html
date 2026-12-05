@@ -42,7 +42,7 @@
     </aside>
     </div>
     <div class="catalogue-content clr-col-12 clr-col-md-8" [attr.aria-busy]="loading()">
-      <section class="panel">
+      <section class="panel" [class.data-grid-panel]="!resultsView()">
         @if (resultsView()) {
           <app-results-grid [rows]="visibleRows()" [loading]="loading()"
             [applicationId]="applicationId()" [stageId]="stageId()" [search]="search()"
@@ -68,29 +68,37 @@
           <div class="filters">
             <label>Search
               <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
-                placeholder="Search records" />
+                placeholder="Search records" class="clr-input" />
             </label>
             @if (section() !== 'deployments') {
               <label>Status
-                <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+                <span class="clr-select-wrapper"><select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
                   <option value="all">All</option>
                   <option value="active">Active</option>
                   <option value="retired">Retired</option>
-                </select>
+                </select></span>
               </label>
             }
           </div>
-          <clr-datagrid [clrDgLoading]="loading()">
-            <clr-dg-column>ID</clr-dg-column>
-            <clr-dg-column>{{section() === 'deployments' ? 'Version' : 'Label'}}</clr-dg-column>
-            <clr-dg-column>{{section() === 'deployments' ? 'Deployed at' : 'Status'}}</clr-dg-column>
+          <clr-datagrid class="datagrid-compact data-management-grid" [clrDgLoading]="loading()">
+            <clr-dg-column [clrDgField]="'id'" [clrDgSortOrder]="-1" clrDgColType="number">ID</clr-dg-column>
+            <clr-dg-column [clrDgField]="'gridLabel'" clrDgColType="string">
+              <ng-container *clrDgHideableColumn="{ hidden: false }">
+                {{section() === 'deployments' ? 'Version' : 'Label'}}
+              </ng-container>
+            </clr-dg-column>
+            <clr-dg-column [clrDgField]="'gridContext'" clrDgColType="string">
+              <ng-container *clrDgHideableColumn="{ hidden: false }">
+                {{section() === 'deployments' ? 'Deployed at' : 'Status'}}
+              </ng-container>
+            </clr-dg-column>
             @if (section() !== 'deployments') { <clr-dg-column>Actions</clr-dg-column> }
             <clr-dg-placeholder>No records found.</clr-dg-placeholder>
-            @for (row of visibleRows(); track row.id) {
-              <clr-dg-row [class.selected]="row.id === recordId()">
+            <clr-dg-row *clrDgItems="let row of dataManagementRows()" [clrDgItem]="row"
+              [class.selected]="row.id === recordId()">
                 <clr-dg-cell>{{row.id}}</clr-dg-cell>
-                <clr-dg-cell>{{section() === 'deployments' ? (row.version ?? '—') : (row.label ?? row.name ?? '—')}}</clr-dg-cell>
-                <clr-dg-cell>{{section() === 'deployments' ? (row.deployedAt ?? '—') : (row.retired === true ? 'Retired' : row.retired === false ? 'Active' : '—')}}</clr-dg-cell>
+                <clr-dg-cell>{{row.gridLabel}}</clr-dg-cell>
+                <clr-dg-cell>{{row.gridContext}}</clr-dg-cell>
                 @if (section() !== 'deployments') {
                 <clr-dg-cell class="actions-cell">
                   <div class="action-buttons">
@@ -149,8 +157,13 @@
                   </div>
                 </clr-dg-cell>
                 }
-              </clr-dg-row>
-            }
+            </clr-dg-row>
+            <clr-dg-footer>
+              <clr-dg-pagination #pagination [clrDgPageSize]="10">
+                <clr-dg-page-size [clrPageSizeOptions]="[10, 25, 50, 100]">Rows per page</clr-dg-page-size>
+                {{pagination.firstItem + 1}} - {{pagination.lastItem + 1}} of {{pagination.totalItems}} records
+              </clr-dg-pagination>
+            </clr-dg-footer>
           </clr-datagrid>
         } @else { <p>Select an application and stage to browse its data.</p> }
         }

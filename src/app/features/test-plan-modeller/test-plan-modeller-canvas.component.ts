@@ -18,12 +18,12 @@ import {
   FDropToGroupEvent,
   FZoomDirective,
 } from '@foblex/flow';
-import { ClarityIcons, ClrIcon, codeIcon, crosshairsIcon, plusIcon, refreshIcon, trashIcon, warningStandardIcon, windowMaxIcon, windowRestoreIcon, zoomInIcon, zoomOutIcon } from '@clr/angular/icon';
+import { ClarityIcons, ClrIcon, codeIcon, crosshairsIcon, plusIcon, refreshIcon, trashIcon, unlinkIcon, warningStandardIcon, windowMaxIcon, windowRestoreIcon, zoomInIcon, zoomOutIcon } from '@clr/angular/icon';
 import type { TestDataSet } from '../../generated/hateoas/types.gen';
 import {
-  TestPlanModellerGraphService,
+  TestPlanModellerService,
   type ElementPaletteItem,
-} from './test-plan-modeller-graph.service';
+} from './test-plan-modeller.service';
 import { TestPlanActionNodeComponent } from './test-plan-action-node.component';
 
 @Component({
@@ -35,7 +35,7 @@ import { TestPlanActionNodeComponent } from './test-plan-action-node.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestPlanModellerCanvasComponent {
-  protected readonly graph = inject(TestPlanModellerGraphService);
+  protected readonly graph = inject(TestPlanModellerService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly flow = viewChild.required(FFlowComponent);
   private readonly canvas = viewChild.required(FCanvasComponent);
@@ -239,5 +239,5 @@ export class TestPlanModellerCanvasComponent {
   }
 }
 
-ClarityIcons.addIcons(plusIcon, refreshIcon, trashIcon, codeIcon, windowMaxIcon, windowRestoreIcon,
+ClarityIcons.addIcons(plusIcon, refreshIcon, trashIcon, unlinkIcon, codeIcon, windowMaxIcon, windowRestoreIcon,
   zoomInIcon, zoomOutIcon, crosshairsIcon, warningStandardIcon);

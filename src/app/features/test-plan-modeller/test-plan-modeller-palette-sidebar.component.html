@@ -17,12 +17,12 @@
         <button class="palette-item" type="button" fExternalItem [fExternalItemId]="'utility-' + item.label"
           [fData]="item" [fPreviewMatchSize]="true" [title]="'Drag ' + item.label + ' onto the canvas'">
           <span class="palette-item-content">
-            <svg class="palette-icon" [lucideIcon]="actionIcon(item.defaultActionType ?? null)" [size]="20.4" aria-hidden="true"></svg>
+            <svg class="palette-icon" [lucideIcon]="actionIcon(item.defaultActionType ?? null)" aria-hidden="true"></svg>
             <span class="palette-label">{{ item.label }}</span>
           </span>
           <ng-template fExternalItemPreview>
             <span class="palette-item-preview">
-              <svg class="palette-icon" [lucideIcon]="actionIcon(item.defaultActionType ?? null)" [size]="20.4" aria-hidden="true"></svg>
+              <svg class="palette-icon" [lucideIcon]="actionIcon(item.defaultActionType ?? null)" aria-hidden="true"></svg>
               <span class="palette-label">{{ item.label }}</span>
             </span>
           </ng-template>
@@ -37,12 +37,12 @@
             [fExternalItemId]="'element-' + (item.elementId ?? item.label)" [fData]="item"
             [fPreviewMatchSize]="true" [title]="'Drag ' + item.label + ' onto the canvas'">
             <span class="palette-item-content">
-              <svg class="palette-icon" [lucideIcon]="elementIcon(item.type)" [size]="20.4" aria-hidden="true"></svg>
+              <svg class="palette-icon" [lucideIcon]="elementIcon(item.type)" aria-hidden="true"></svg>
               <span class="palette-label">{{ item.label }}</span>
             </span>
             <ng-template fExternalItemPreview>
               <span class="palette-item-preview">
-                <svg class="palette-icon" [lucideIcon]="elementIcon(item.type)" [size]="20.4" aria-hidden="true"></svg>
+                <svg class="palette-icon" [lucideIcon]="elementIcon(item.type)" aria-hidden="true"></svg>
                 <span class="palette-label">{{ item.label }}</span>
               </span>
             </ng-template>

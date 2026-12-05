@@ -9,12 +9,16 @@ export interface ImportedGraph {
   groups: ElementFlowGroup[];
 }
 
-export function importGraphDefinition(definition: TestPlanDefinition, elements: Element[]): ImportedGraph {
+export function importGraphDefinition(
+  definition: TestPlanDefinition,
+  elements: Element[],
+  canvasId = 'canvas-loaded',
+): ImportedGraph {
   const steps = definition.testSteps ?? [];
   const elementsById = new Map(elements.filter(element => element.id !== undefined)
     .map(element => [element.id as number, element]));
   const referenceIds = assignReferenceIds(steps);
-  let nodes = steps.map((step, index) => toFlowNode(step, referenceIds[index], index, elementsById));
+  let nodes = steps.map((step, index) => toFlowNode(step, referenceIds[index], index, elementsById, canvasId));
   const nodeByReference = new Map(nodes.map(node => [node.referenceId, node.id]));
   const connections = steps.flatMap((step, index) => {
     const sourceNodeId = nodeByReference.get(referenceIds[index]);
@@ -22,7 +26,7 @@ export function importGraphDefinition(definition: TestPlanDefinition, elements: 
     return getReferenceList(step.nextActions).flatMap(referenceId => {
       const targetNodeId = nodeByReference.get(referenceId);
       return !targetNodeId || sourceNodeId === targetNodeId ? [] : [{
-        id: `connection-${sourceNodeId}-${targetNodeId}`,
+        id: `connection-${canvasId}-${sourceNodeId}-${targetNodeId}`,
         sourceNodeId,
         targetNodeId,
         sourceConnectorId: `${sourceNodeId}:right:out`,
@@ -31,7 +35,7 @@ export function importGraphDefinition(definition: TestPlanDefinition, elements: 
     });
   });
   const groups = (definition.groups ?? []).map((group, index) => ({
-    id: `group-${index + 1}`,
+    id: `${canvasId}-group-${index + 1}`,
     label: group.label ?? 'Action group',
     position: { x: group.xCoordinate, y: group.yCoordinate },
     size: { width: group.widthPixels, height: group.heightPixels },
@@ -75,14 +79,20 @@ function assignReferenceIds(steps: readonly ActionDefinition[]): number[] {
   });
 }
 
-function toFlowNode(step: ActionDefinition, referenceId: number, index: number, elementsById: Map<number, Element>): ElementFlowNode {
+function toFlowNode(
+  step: ActionDefinition,
+  referenceId: number,
+  index: number,
+  elementsById: Map<number, Element>,
+  canvasId: string,
+): ElementFlowNode {
   const details = normalizeActionDetails(step.details);
   const elementId = getDetailsElementId(details);
   const element = elementId === null ? undefined : elementsById.get(elementId);
   const action = toActionFormState(details);
   return {
     elementId,
-    id: `action-${referenceId}`,
+    id: `${canvasId}-action-${referenceId}`,
     referenceId,
     label: step.label ?? '',
     elementLabel: element?.label ?? 'Unknown element',

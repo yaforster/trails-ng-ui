@@ -10,7 +10,7 @@
           <input type="file" accept="application/json,.json" (change)="readFile($event)" />
         </label>
       </div>
-      <textarea class="definition-json" aria-label="TestPlanDefinition JSON" [value]="draft()" (input)="updateDraft($event)"></textarea>
+      <textarea class="definition-json clr-textarea" aria-label="TestPlanDefinition JSON" [value]="draft()" (input)="updateDraft($event)"></textarea>
       @if (error() || importError()) { <div class="alert alert-danger" role="alert">{{ error() || importError() }}</div> }
     </div>
     <div class="modal-footer">

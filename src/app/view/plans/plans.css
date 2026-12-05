@@ -32,6 +32,8 @@
 .tree-scroll { overflow: auto; min-height: 0; }
 .catalogue-content { padding: 0; }
 .catalogue-content > .panel { flex: 1; min-height: 0; margin: 0; overflow: auto; }
+.catalogue-content > .panel.data-grid-panel { display: flex; flex-direction: column; overflow: hidden; }
+.data-management-grid { flex: 1 1 auto; min-height: 0; }
 .data-management > .tree-column { padding-inline-end: var(--layout-gap); }
 
 @media (max-width: 767.98px) {

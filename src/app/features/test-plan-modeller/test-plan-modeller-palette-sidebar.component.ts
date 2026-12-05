@@ -38,7 +38,7 @@ import {
   provideLucideIcons,
 } from '@lucide/angular';
 import type { ActionDetailsType } from '../../generated/hateoas/types.gen';
-import type { ElementPaletteItem } from './test-plan-modeller-graph.service';
+import type { ElementPaletteItem } from './test-plan-modeller.service';
 
 const actionIcons: Partial<Record<ActionDetailsType, string>> = {
   CHECK_EXISTENCE: 'clipboard-check',

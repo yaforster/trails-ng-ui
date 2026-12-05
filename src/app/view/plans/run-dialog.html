@@ -14,13 +14,15 @@
       }
     </div>
     <h3>Completion notification</h3>
-    <label><input type="checkbox" [checked]="emailEnabled()" [disabled]="pending()"
-      (change)="emailEnabled.set($any($event.target).checked)" /> Email test results after completion</label>
+    <label class="clr-checkbox-wrapper"><input type="checkbox" [checked]="emailEnabled()" [disabled]="pending()"
+      (change)="emailEnabled.set($any($event.target).checked)" />
+      <span class="clr-control-label">Email test results after completion</span></label>
     @if (emailEnabled()) {
-      <div class="email-entry">
+      <div class="email-entry" [class.clr-error]="!!emailError()">
         <label for="recipient-email">Email address</label>
         <input id="recipient-email" type="email" [value]="email()" [disabled]="pending()"
-          (input)="email.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addEmail()" />
+          [attr.aria-invalid]="emailError() ? 'true' : null"
+          (input)="email.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addEmail()" class="clr-input" />
         <button type="button" class="btn btn-sm" [disabled]="pending()" (click)="addEmail()">Add</button>
       </div>
       @if (emailError()) { <p class="alert alert-warning" role="alert">{{emailError()}}</p> }
