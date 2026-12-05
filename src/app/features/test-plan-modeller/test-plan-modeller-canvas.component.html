@@ -3,7 +3,7 @@
   fDraggable
   [hCellSize]="32"
   [vCellSize]="32"
-  [fCellSizeWhileDragging]="true"
+  [fCellSizeWhileDragging]="false"
   (fCreateNode)="onCreateNode($event)"
   (fCreateConnection)="onCreateConnection($event)"
   (fDropToGroup)="onDropToGroup($event)"
@@ -11,9 +11,10 @@
   (pointerdown)="onPointerDown($event)"
 >
   <f-background>
-    <f-rect-pattern [hSize]="32" [vSize]="32" [hColor]="'var(--canvas-grid-color)'" [vColor]="'var(--canvas-grid-color)'" />
+    <app-modeller-background-pattern />
   </f-background>
   <f-canvas fZoom>
+    <f-snap-connection fType="segment" [fSnapThreshold]="50" />
     <f-connection-for-create fBehavior="fixed" fType="segment">
       <f-connection-marker-arrow type="f-connection-marker-end-all-states" />
     </f-connection-for-create>
@@ -131,6 +132,18 @@
       (click)="createPlan.emit($event)"
     >
       @if (createLoading()) { Saving… } @else { <clr-icon shape="plus" aria-hidden="true" /> }
+    </button>
+    <button
+      class="viewport-tool-button"
+      type="button"
+      fDragBlocker
+      [disabled]="layoutRunning() || graph.nodes().length === 0"
+      aria-label="Automatically arrange nodes and groups"
+      title="Automatically arrange nodes and groups"
+      (pointerdown)="stopViewportControlDrag($event)"
+      (click)="autoLayout()"
+    >
+      <svg lucideWorkflow [size]="16" aria-hidden="true"></svg>
     </button>
     <span class="viewport-toolbar-divider" aria-hidden="true"></span>
     <button

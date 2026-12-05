@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ClrVerticalNavModule } from '@clr/angular';
 import { FExternalItem, FExternalItemPreview } from '@foblex/flow';
 import {
   LucideArrowUpDown,
@@ -77,7 +78,7 @@ const elementIcons: Record<string, string> = {
 
 @Component({
   selector: 'app-test-plan-modeller-palette-sidebar',
-  imports: [FExternalItem, FExternalItemPreview, LucideDynamicIcon, LucideRefreshCw],
+  imports: [ClrVerticalNavModule, FExternalItem, FExternalItemPreview, LucideDynamicIcon, LucideRefreshCw],
   providers: [provideLucideIcons(
     LucideArrowUpDown,
     LucideBox,
@@ -127,7 +128,7 @@ export class TestPlanModellerPaletteSidebarComponent {
   readonly utilityItems = input.required<readonly ElementPaletteItem[]>();
   readonly elementItems = input.required<ElementPaletteItem[]>();
   readonly loading = input.required<boolean>();
-  readonly error = input.required<string | null>();
+  readonly catalogueError = input.required<string | null>();
   readonly contextReady = input.required<boolean>();
   readonly reload = output<void>();
 }

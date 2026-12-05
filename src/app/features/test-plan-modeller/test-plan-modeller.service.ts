@@ -34,8 +34,10 @@ export class TestPlanModellerService {
   readonly groups = signal<ElementFlowGroup[]>([]);
   readonly elements = signal<Element[]>([]);
   readonly testDataSets = signal<TestDataSet[]>([]);
+  readonly testDataError = signal<string | null>(null);
   readonly loading = signal(false);
   readonly saving = signal(false);
+  readonly catalogueError = signal('');
   readonly error = signal('');
   readonly message = signal('');
   private readonly planLabel = signal('Modelled test plan');
@@ -64,22 +66,16 @@ export class TestPlanModellerService {
     if (!applicationId || !stageId) return;
 
     this.loading.set(true);
-    try {
-      const [resources] = await Promise.all([
-        this.workspace.load(applicationId, stageId),
-        this.validation.loadServerLimits(),
-      ]);
-      if (!this.isCurrentWorkspaceRequest(request)) return;
-      this.elements.set(resources.elements);
-      this.testDataSets.set(resources.testDataSets);
-      await this.loadSavedPlan(request, applicationId, stageId, planId, resources.elements);
-    } catch (error) {
-      if (this.isCurrentWorkspaceRequest(request)) {
-        this.error.set(error instanceof Error ? error.message : 'The modeller could not be loaded.');
-      }
-    } finally {
-      if (this.isCurrentWorkspaceRequest(request)) this.loading.set(false);
-    }
+    void this.loadOptionalWorkspaceData(request);
+    const [elementResult, planResult] = await Promise.allSettled([
+      this.workspace.loadElements(applicationId, stageId),
+      planId ? this.workspace.loadDefinition(applicationId, stageId, planId) : Promise.resolve(null),
+    ] as const);
+    if (!this.isCurrentWorkspaceRequest(request)) return;
+
+    const elements = this.acceptElements(elementResult);
+    this.acceptPlan(planResult, request, planId, elements);
+    this.loading.set(false);
   }
 
   async createTestPlan(applicationId: number, stageId: number, label: string): Promise<boolean> {
@@ -146,6 +142,20 @@ export class TestPlanModellerService {
     this.nextNodeReferenceId = Math.max(0, ...graph.nodes.map(node => node.referenceId)) + 1;
     this.nextConnectionId = graph.connections.length + 1;
     this.nextGroupId = graph.groups.length + 1;
+  }
+
+  applyAutomaticLayout(nodePositions: ReadonlyMap<string, IPoint>, groups: ElementFlowGroup[]): void {
+    this.nodes.update(nodes => nodes.map(node => ({
+      ...node,
+      position: nodePositions.get(node.id) ?? node.position,
+    })));
+    this.groups.set(groups);
+    this.error.set('');
+    this.message.set('Automatic layout applied.');
+  }
+
+  reportAutomaticLayoutFailure(): void {
+    this.error.set('Automatic layout could not be calculated.');
   }
 
   addGroup(position: IPoint, size: { width: number; height: number }, nodeIds: string[]): void {
@@ -257,23 +267,58 @@ export class TestPlanModellerService {
     this.reset();
     this.elements.set([]);
     this.testDataSets.set([]);
+    this.testDataError.set(null);
+    this.catalogueError.set('');
     this.error.set('');
     this.message.set('');
     if (!applicationId || !stageId) this.loading.set(false);
   }
 
-  private async loadSavedPlan(
+  private async loadOptionalWorkspaceData(request: number): Promise<void> {
+    const [testDataResult] = await Promise.allSettled([
+      this.workspace.loadTestDataSets(),
+      this.validation.loadServerLimits(),
+    ]);
+    if (!this.isCurrentWorkspaceRequest(request)) return;
+    this.acceptTestData(testDataResult);
+  }
+
+  private acceptPlan(
+    result: PromiseSettledResult<TestPlanDefinition | null>,
     request: number,
-    applicationId: number,
-    stageId: number,
     planId: number | null,
     elements: Element[],
-  ): Promise<void> {
-    if (!planId) return;
-    const definition = await this.workspace.loadDefinition(applicationId, stageId, planId);
-    if (!this.isCurrentWorkspaceRequest(request)) return;
+  ): void {
+    if (!planId || result.status === 'fulfilled' && result.value === null) return;
+    if (result.status === 'rejected') {
+      this.error.set('The selected test plan could not be loaded.');
+      return;
+    }
+    const definition = result.value;
+    if (!this.isCurrentWorkspaceRequest(request) || !definition) return;
     this.importDefinition(definition, elements);
     this.message.set(`Viewing “${definition.label ?? `test plan ${planId}`}”. Saving creates a new test plan.`);
+  }
+
+  private acceptElements(result: PromiseSettledResult<Element[]>): Element[] {
+    if (result.status === 'fulfilled') {
+      this.elements.set(result.value);
+      return result.value;
+    }
+    this.catalogueError.set(this.failureMessage(result.reason, 'The catalogue could not be loaded.'));
+    return [];
+  }
+
+  private acceptTestData(result: PromiseSettledResult<TestDataSet[]>): void {
+    if (result.status === 'fulfilled') {
+      this.testDataSets.set(result.value);
+      return;
+    }
+    this.testDataError.set('Shared test data could not be loaded.');
+  }
+
+  private failureMessage(reason: unknown, fallback: string): string {
+    return reason instanceof Error ? reason.message : fallback;
   }
 
   private isCurrentWorkspaceRequest(request: number): boolean {

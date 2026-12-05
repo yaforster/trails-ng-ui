@@ -1,21 +1,23 @@
 .modeller-page { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
-.modeller-shell { display: grid; flex: 1 1 auto; grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); min-height: 28rem; overflow: hidden; border: 1px solid var(--line); border-radius: 0.25rem; background: var(--surface); }
+.modeller-shell { display: grid; flex: 1 1 auto; grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); min-height: 28rem; overflow: hidden; }
 .modeller-fullscreen { position: fixed; inset: 0; z-index: 1100; border-radius: 0; }
-.element-sidebar { position: relative; display: flex; flex-direction: column; min-height: 0; padding: var(--space-md); border-inline-end: 1px solid var(--line); background: var(--surface); }
-.palette-tools { position: absolute; inset: var(--space-md) var(--space-md) auto auto; z-index: 1; display: flex; justify-content: flex-end; }
+.element-sidebar { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0; background: var(--clr-vertical-nav-bg-color); }
+.palette-nav.clr-vertical-nav { width: 100%; min-width: 0; background-color: var(--clr-vertical-nav-bg-color); }
+.utility-nav { flex: 0 1 auto; max-height: 55%; }
+.utility-nav .nav-content { min-height: 0; overflow-y: auto; }
+.elements-nav { flex: 1 1 0; min-height: 0; border-top: 1px solid var(--line); }
+.elements-nav .nav-content { min-height: 0; overflow-x: hidden; overflow-y: auto; }
+.elements-nav-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .palette-reload.btn { display: inline-grid; flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; place-items: center; margin: 0; padding: 0; }
-.palette-list { display: flex; flex: 1; flex-direction: column; min-height: 0; gap: var(--space-xs); overflow: auto; }
-.palette-list h3 { margin: var(--space-sm) 0 0; font-size: 0.75rem; text-transform: uppercase; color: var(--cds-alias-typography-color-500); }
-.palette-list h3:first-child { margin-top: 0; }
-.palette-item.palette-item { display: block; width: 100%; min-width: 0; min-height: 2.25rem; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--line); border-radius: 0.25rem; color: inherit; background: var(--inset); font-family: var(--clr-font); font-size: var(--clr-base-typography-font-size-default); font-weight: var(--cds-alias-typography-body-font-weight); line-height: var(--clr-base-typography-line-height-20); text-align: start; cursor: grab; }
-.palette-item:hover { border-color: var(--cds-alias-object-interaction-color); background: var(--cds-alias-object-interaction-background); }
-.palette-item-content { display: grid; width: 100%; min-width: 0; grid-template-columns: var(--clr-base-icon-size-s) minmax(0, 1fr); align-items: center; gap: var(--space-xs) var(--space-sm); }
-.palette-item .palette-label { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette-item-preview { display: grid; width: 100%; height: 100%; min-width: 0; grid-template-columns: var(--clr-base-icon-size-s) minmax(0, 1fr); align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--line); border-radius: 0.25rem; color: inherit; background: var(--inset); font-family: var(--clr-font); font-size: var(--clr-base-typography-font-size-default); font-weight: var(--cds-alias-typography-body-font-weight); line-height: var(--clr-base-typography-line-height-20); }
-.palette-item-preview .palette-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.palette-icon { display: block; width: var(--clr-base-icon-size-s); height: var(--clr-base-icon-size-s); align-self: center; justify-self: center; flex: 0 0 auto; }
-.modeller-shell > app-test-plan-modeller-canvas { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
-.canvas-viewport { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 28rem; overflow: hidden; --canvas-background: color-mix(in srgb, var(--surface) 85%, black); --canvas-grid-color: color-mix(in srgb, var(--line) 75%, transparent); --ff-color-surface-canvas: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-minimap-border-color: var(--line); --ff-minimap-node-color: var(--cds-alias-typography-color-500); --ff-minimap-node-selected-color: var(--cds-alias-object-interaction-color); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-object-interaction-color); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; }
+.palette-nav button.nav-link.f-external-item { display: flex; width: 100%; min-width: 0; flex-wrap: nowrap; align-items: center; gap: var(--clr-base-gap-xs); padding: var(--clr-vertical-nav-item-padding); appearance: none; border: 0; background: var(--clr-vertical-nav-bg-color); text-align: start; white-space: nowrap; cursor: grab; }
+.palette-nav button.nav-link:active { cursor: grabbing; }
+.palette-link-content, .palette-drag-preview { display: flex; width: 100%; min-width: 0; flex: 1 1 auto; flex-wrap: nowrap; align-items: center; gap: var(--clr-base-gap-xs); }
+.palette-drag-preview { height: var(--clr-vertical-nav-item-height); padding: var(--clr-vertical-nav-item-padding); color: var(--clr-vertical-nav-item-color); background: var(--clr-vertical-nav-bg-color); font-family: var(--clr-font); font-size: var(--clr-base-typography-font-size-default); font-weight: var(--cds-alias-typography-body-font-weight); line-height: var(--clr-base-typography-line-height-20); }
+.palette-icon { display: block; flex: 0 0 var(--clr-vertical-nav-icon-size); width: var(--clr-vertical-nav-icon-size); height: var(--clr-vertical-nav-icon-size); }
+.palette-label { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-status { margin: 0; padding: var(--space-sm); }
+.modeller-shell > app-test-plan-modeller-canvas { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 0.25rem; }
+.canvas-viewport { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 28rem; overflow: hidden; --canvas-background: var(--surface); --canvas-grid-color: color-mix(in srgb, var(--line) 75%, transparent); --ff-color-surface-canvas: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-minimap-border-color: var(--line); --ff-minimap-node-color: var(--cds-alias-typography-color-500); --ff-minimap-node-selected-color: var(--cds-alias-object-interaction-color); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-object-interaction-color); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; }
 f-flow { display: block; position: relative; width: 100%; height: 100%; min-height: 28rem; overflow: hidden; background: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-object-interaction-color); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; }
 :host ::ng-deep f-flow .node-connector.f-node-output:not(.f-node) { border-radius: var(--ff-connector-input-radius) !important; }
 :host ::ng-deep f-flow .f-canvas { background: transparent !important; }
@@ -84,7 +86,7 @@ f-canvas { display: block; width: 100%; height: 100%; }
 @media (max-width: 800px) {
   .modeller-page { min-height: calc(100dvh - 12rem); }
   .modeller-shell { grid-template-columns: 1fr; grid-template-rows: minmax(12rem, 32vh) minmax(30rem, 1fr); }
-  .element-sidebar { grid-column: 1; grid-row: 1; overflow: hidden; border-inline-end: 0; border-bottom: 1px solid var(--line); }
+  .element-sidebar { grid-column: 1; grid-row: 1; overflow: hidden; }
   f-flow { grid-column: 1; grid-row: 2; }
-  .palette-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); align-content: start; }
+  .utility-nav { max-height: 55%; }
 }

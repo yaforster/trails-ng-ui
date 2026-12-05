@@ -5,9 +5,10 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
-import type { IPoint } from '@foblex/2d';
+import type { IPoint, ISize } from '@foblex/2d';
 import { ClrAlertModule } from '@clr/angular';
 import {
   FCreateConnectionEvent,
@@ -17,6 +18,7 @@ import {
   FFlowModule,
   FDropToGroupEvent,
   FZoomDirective,
+  provideFLayout,
 } from '@foblex/flow';
 import { ClarityIcons, ClrIcon, codeIcon, crosshairsIcon, plusIcon, refreshIcon, trashIcon, unlinkIcon, warningStandardIcon, windowMaxIcon, windowRestoreIcon, zoomInIcon, zoomOutIcon } from '@clr/angular/icon';
 import type { TestDataSet } from '../../generated/hateoas/types.gen';
@@ -25,10 +27,15 @@ import {
   type ElementPaletteItem,
 } from './test-plan-modeller.service';
 import { TestPlanActionNodeComponent } from './test-plan-action-node.component';
+import { ModellerBackgroundPatternComponent } from './modeller-background-pattern.component';
+import { DagreLayoutEngine } from '@foblex/flow-dagre-layout';
+import { LucideWorkflow } from '@lucide/angular';
+import { TestPlanModellerLayoutService } from './test-plan-modeller-layout.service';
 
 @Component({
   selector: 'app-test-plan-modeller-canvas',
-  imports: [FFlowModule, ClrAlertModule, ClrIcon, TestPlanActionNodeComponent],
+  imports: [FFlowModule, ClrAlertModule, ClrIcon, LucideWorkflow, TestPlanActionNodeComponent, ModellerBackgroundPatternComponent],
+  providers: [...provideFLayout(DagreLayoutEngine), TestPlanModellerLayoutService],
   templateUrl: './test-plan-modeller-canvas.component.html',
   styleUrl: '../../view/modeller/live-modeller.css',
   styles: [':host { display: contents; }'],
@@ -36,6 +43,8 @@ import { TestPlanActionNodeComponent } from './test-plan-action-node.component';
 })
 export class TestPlanModellerCanvasComponent {
   protected readonly graph = inject(TestPlanModellerService);
+  protected readonly layoutRunning = signal(false);
+  private readonly layout = inject(TestPlanModellerLayoutService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly flow = viewChild.required(FFlowComponent);
   private readonly canvas = viewChild.required(FCanvasComponent);
@@ -94,6 +103,28 @@ export class TestPlanModellerCanvasComponent {
 
   protected fitToScreen(): void {
     this.canvas().fitToScreen(undefined, true);
+  }
+
+  protected async autoLayout(): Promise<void> {
+    const nodes = this.graph.nodes();
+    if (nodes.length === 0 || this.layoutRunning()) return;
+
+    this.layoutRunning.set(true);
+    this.graph.clearFeedback();
+    try {
+      const result = await this.layout.arrange(
+        nodes,
+        this.graph.connections(),
+        this.graph.groups(),
+        this.measureNodeSizes(),
+      );
+      this.graph.applyAutomaticLayout(result.nodePositions, result.groups);
+      requestAnimationFrame(() => this.fitToScreen());
+    } catch {
+      this.graph.reportAutomaticLayoutFailure();
+    } finally {
+      this.layoutRunning.set(false);
+    }
   }
 
   protected stopViewportControlDrag(event: PointerEvent): void {
@@ -236,6 +267,14 @@ export class TestPlanModellerCanvasComponent {
     const y = Number.isFinite(position.y) ? position.y : 120;
 
     return { x, y };
+  }
+
+  private measureNodeSizes(): Map<string, ISize> {
+    const nodes = this.elementRef.nativeElement.querySelectorAll<HTMLElement>('[data-node-id]');
+    return new Map(Array.from(nodes).flatMap(element => {
+      const nodeId = element.dataset['nodeId'];
+      return nodeId ? [[nodeId, { width: element.offsetWidth, height: element.offsetHeight }] as const] : [];
+    }));
   }
 }
 
