@@ -8,7 +8,7 @@ const layoutOptions = {
   direction: EFLayoutDirection.LEFT_RIGHT,
   algorithm: EDagreLayoutAlgorithm.NETWORK_SIMPLEX,
   nodeGap: 40,
-  layerGap: 72,
+  layerGap: 108,
   defaultNodeSize: { width: 288, height: 128 },
 };
 const groupPadding = { left: 32, top: 56, right: 32, bottom: 32 };

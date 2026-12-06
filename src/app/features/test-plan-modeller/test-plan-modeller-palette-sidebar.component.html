@@ -31,13 +31,13 @@
       </button>
     </div>
     @if (catalogueError()) {
-      <div class="alert alert-danger" role="alert">{{ catalogueError() }}</div>
+      <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{ catalogueError() }}</span></clr-alert-item></clr-alert>
     } @else if (!contextReady()) {
-      <div class="alert alert-info">Select an application and stage from Data management first.</div>
+      <clr-alert clrAlertType="info" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">Select an application and stage from Data management first.</span></clr-alert-item></clr-alert>
     } @else if (loading()) {
       <p class="palette-status" role="status">Loading elements and test data…</p>
     } @else if (elementItems().length === 0) {
-      <div class="alert alert-info">No active elements are available for this stage.</div>
+      <clr-alert clrAlertType="info" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">No active elements are available for this stage.</span></clr-alert-item></clr-alert>
     } @else {
       @for (item of elementItems(); track item.elementId ?? item.label) {
         <button clrVerticalNavLink type="button" fExternalItem

@@ -25,7 +25,6 @@
           (input)="email.set($any($event.target).value)" (keydown.enter)="$event.preventDefault(); addEmail()" class="clr-input" />
         <button type="button" class="btn btn-sm" [disabled]="pending()" (click)="addEmail()">Add</button>
       </div>
-      @if (emailError()) { <p class="alert alert-warning" role="alert">{{emailError()}}</p> }
       <ul>
         @for (recipient of recipients(); track recipient) {
           <li>{{recipient}} <button type="button" class="btn btn-sm btn-link" [disabled]="pending()"
@@ -33,7 +32,11 @@
         }
       </ul>
     }
-    @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p> }
+    @if (emailError() || error()) {
+      <clr-alert [clrAlertType]="error() ? 'danger' : 'warning'" [clrAlertLightweight]="true">
+        <clr-alert-item><span class="alert-text">{{error() || emailError()}}</span></clr-alert-item>
+      </clr-alert>
+    }
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-outline" [disabled]="pending()" (click)="change(false)">Cancel</button>

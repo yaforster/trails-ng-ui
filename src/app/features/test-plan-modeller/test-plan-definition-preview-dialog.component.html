@@ -11,7 +11,7 @@
         </label>
       </div>
       <textarea class="definition-json clr-textarea" aria-label="TestPlanDefinition JSON" [value]="draft()" (input)="updateDraft($event)"></textarea>
-      @if (error() || importError()) { <div class="alert alert-danger" role="alert">{{ error() || importError() }}</div> }
+      @if (error() || importError()) { <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{ error() || importError() }}</span></clr-alert-item></clr-alert> }
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" type="button" (click)="close.emit()">Close</button>

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { ClrModalModule } from '@clr/angular';
+import { ClrAlertModule } from '@clr/angular';
 
 @Component({
   selector: 'app-test-plan-definition-preview-dialog',
-  imports: [ClrModalModule],
+  imports: [ClrModalModule, ClrAlertModule],
   templateUrl: './test-plan-definition-preview-dialog.component.html',
   styleUrl: '../../view/modeller/live-modeller.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

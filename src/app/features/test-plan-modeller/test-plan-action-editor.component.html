@@ -297,7 +297,7 @@
 
   @if (graph.needsValueComputation(currentNode.action.detailsType)) {
     <div class="clr-row field-grid">
-    <label class="clr-col-6">
+    <label class="clr-col-12 clr-col-lg-6">
       <span>Value source</span>
       <span class="clr-select-wrapper"><select
             clrSelect
@@ -314,7 +314,7 @@
 
     @switch (currentNode.action.valueComputationType) {
       @case ('FIXED') {
-        <label class="clr-col-6">
+        <label class="clr-col-12 clr-col-lg-6">
           <span>Value</span>
           <input
             clrInput

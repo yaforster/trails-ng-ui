@@ -2,9 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PreviewFacade } from '../../services/preview-facade';
 import type { Access } from '../../shared/domain/workspace';
-import { ClrInputModule } from '@clr/angular';
+import { ClrAlertModule, ClrInputModule } from '@clr/angular';
 
-@Component({imports:[RouterLink,ClrInputModule],template:`
+@Component({imports:[RouterLink,ClrInputModule,ClrAlertModule],template:`
   <main class="login-wrapper landing clr-row clr-no-gutters"><section class="login clr-col-12 clr-col-md-6 clr-col-lg-4"><div class="login-body">
     <small>{{live ? 'LIVE SERVICE' : 'TRAILS / WORKSPACE ACCESS'}}</small>
     @if (!live || state() === 'protected') {
@@ -16,7 +16,9 @@ import { ClrInputModule } from '@clr/angular';
       <button type="button" class="btn btn-primary" disabled>Sign in</button></div>
     } @else {
       <h1>{{state() === 'unrestricted' ? 'Live workspace' : 'Service discovery'}}</h1>
-      <p role="status">{{state() === 'unrestricted' ? 'Unrestricted access. Live catalogue operations are not available in this preview release.' : state() === 'blocked' ? 'Access blocked. Check the service configuration and connection.' : 'Checking access policy…'}}</p>
+      <clr-alert [clrAlertType]="state() === 'blocked' ? 'danger' : 'info'" [clrAlertLightweight]="true" role="status">
+        <clr-alert-item><span class="alert-text">{{state() === 'unrestricted' ? 'Unrestricted access. Live catalogue operations are not available in this preview release.' : state() === 'blocked' ? 'Access blocked. Check the service configuration and connection.' : 'Checking access policy…'}}</span></clr-alert-item>
+      </clr-alert>
       @if (state() === 'blocked') {<button class="btn" (click)="discover()">Retry discovery</button>}
     }
     <hr>

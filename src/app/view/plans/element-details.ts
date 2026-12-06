@@ -3,12 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ClrPopoverHostDirective, ClrPopoverModuleNext, ClrPopoverService } from '@clr/angular/popover/common';
 import { ClrIcon } from '@clr/angular/icon';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
+import { ClrAlertModule } from '@clr/angular';
 import type { Element } from '../../generated/hateoas/types.gen';
 import { ElementDetailsService } from '../../services/element-details';
 
 @Component({
   selector: 'app-element-details',
-  imports: [ClrPopoverModuleNext, ClrIcon, ClrDatagridModule],
+  imports: [ClrPopoverModuleNext, ClrIcon, ClrDatagridModule, ClrAlertModule],
   hostDirectives: [ClrPopoverHostDirective],
   template: `
     <button type="button" class="btn btn-sm btn-primary btn-icon" clrPopoverOrigin
@@ -20,7 +21,7 @@ import { ElementDetailsService } from '../../services/element-details';
       <section class="element-popover" role="dialog" aria-label="Element details">
         <h2>Element details</h2>
         @if (loading()) { <p role="status">Loading element details…</p> }
-        @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p> }
+        @if (error()) { <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{error()}}</span></clr-alert-item></clr-alert> }
         @if (element(); as item) {
           <clr-datagrid>
             <clr-dg-column>Field</clr-dg-column>
@@ -37,9 +38,9 @@ import { ElementDetailsService } from '../../services/element-details';
               <img [src]="screenshot()" alt="Element screenshot" />
             </div>
           } @else if (screenshotError()) {
-            <p class="alert alert-warning" role="alert">The screenshot could not be loaded.</p>
+            <clr-alert clrAlertType="warning" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">The screenshot could not be loaded.</span></clr-alert-item></clr-alert>
           } @else if (!loading()) {
-            <p class="alert alert-info">No screenshot available for this element.</p>
+            <clr-alert clrAlertType="info" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">No screenshot available for this element.</span></clr-alert-item></clr-alert>
           }
         }
         <div class="popover-actions clr-row clr-no-gutters clr-justify-content-end">
@@ -50,7 +51,7 @@ import { ElementDetailsService } from '../../services/element-details';
   `,
   styles: [`:host { display: flex; flex: 0 0 28px; }
     :host > .btn { width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; }
-    .element-popover { background: var(--surface); color: inherit; border: 1px solid var(--line); padding: var(--space-md); width: min(30rem, 90vw); max-height: 70vh; overflow: auto; box-shadow: 0 4px 16px #0004; }
+    .element-popover { width: min(30rem, 90vw); max-height: 70vh; overflow: auto; }
     .screenshot, .popover-actions { margin-top: var(--layout-gap); }
     img { display: block; max-width: 100%; height: auto; }`],
 })

@@ -1,12 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ClrModalModule } from '@clr/angular';
+import { ClrAlertModule, ClrModalModule } from '@clr/angular';
 import { Browser, type Browser as BrowserValue } from '../../generated/hateoas/types.gen';
 import { TestPlanExecution } from '../../services/test-plan-execution';
 import { normalizeRecipientEmail, recipientEmailError } from './completion-email';
 
 @Component({
   selector: 'app-run-dialog',
-  imports: [ClrModalModule],
+  imports: [ClrAlertModule, ClrModalModule],
   templateUrl: './run-dialog.html',
   styleUrl: './run-dialog.css',
 })

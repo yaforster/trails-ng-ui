@@ -1,6 +1,7 @@
 import { applicationIcon, archiveIcon, ClarityIcons, ClrIcon, eyeIcon, layersIcon, playIcon, plusIcon, unarchiveIcon } from '@clr/angular/icon';
 import { LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft } from '@lucide/angular';
 import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
+import { ClrAlertModule } from '@clr/angular';
 import { ClrButtonGroupModule } from '@clr/angular/button';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
 import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
@@ -39,7 +40,7 @@ function prepareDataManagementRow(row: CatalogueRow, section: string): DataManag
 }
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
+  imports: [RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })

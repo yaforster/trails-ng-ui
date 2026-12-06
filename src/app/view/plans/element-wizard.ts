@@ -1,5 +1,6 @@
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { ClrWizardModule } from '@clr/angular/wizard';
+import { ClrAlertModule } from '@clr/angular';
 import { ClarityIcons, ClrIcon, refreshIcon } from '@clr/angular/icon';
 import { ElementType, LocatorType, type ElementType as ElementTypeValue, type LocatorType as LocatorTypeValue } from '../../generated/hateoas/types.gen';
 import { CatalogueWorkspace, type CatalogueRow } from '../../services/catalogue-workspace';
@@ -10,7 +11,7 @@ ClarityIcons.addIcons(refreshIcon);
 
 @Component({
   selector: 'app-element-wizard',
-  imports: [ClrWizardModule, ClrIcon],
+  imports: [ClrWizardModule, ClrIcon, ClrAlertModule],
   templateUrl: './element-wizard.html',
   styleUrl: './element-wizard.css',
 })

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ClrInputModule, ClrModalModule } from '@clr/angular';
+import { ClrAlertModule } from '@clr/angular';
 
 @Component({
   selector: 'app-create-test-plan-dialog',
-  imports: [ClrInputModule, ClrModalModule],
+  imports: [ClrInputModule, ClrModalModule, ClrAlertModule],
   templateUrl: './create-test-plan-dialog.component.html',
   styleUrl: '../../view/modeller/live-modeller.css',
   styles: [':host { display: contents; }'],

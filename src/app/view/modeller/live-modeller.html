@@ -1,7 +1,7 @@
 <section class="modeller-page" #modellerShell aria-label="Test plan modeller">
-  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (error()) { <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{ error() }}</span></clr-alert-item></clr-alert> }
   @if (!contextReady()) {
-    <div class="alert alert-info" role="status">Select an application and stage in Data management to build a test plan.</div>
+    <clr-alert clrAlertType="info" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">Select an application and stage in Data management to build a test plan.</span></clr-alert-item></clr-alert>
   } @else {
     <div class="modeller-shell" [class.modeller-fullscreen]="fullscreen()" [attr.aria-busy]="loading() || saving()">
       <app-test-plan-modeller-palette-sidebar

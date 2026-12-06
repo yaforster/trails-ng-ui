@@ -9,7 +9,13 @@ import {
 import { FFlowModule } from '@foblex/flow';
 import { ClrIfOpen } from '@clr/angular/popover/common';
 import { ClrSignpost, ClrSignpostModule } from '@clr/angular/popover/signpost';
-import { ClarityIcons, ClrIcon, infoCircleIcon } from '@clr/angular/icon';
+import {
+  ClarityIcons,
+  ClrIcon,
+  errorStandardIcon,
+  infoCircleIcon,
+  successStandardIcon,
+} from '@clr/angular/icon';
 import { ClrFormsModule } from '@clr/angular/forms';
 import { FormsModule } from '@angular/forms';
 import type { ActionDetailsType, TestDataSet } from '../../generated/hateoas/types.gen';
@@ -26,10 +32,6 @@ import { getActionValidation } from './test-plan-action-validity';
   imports: [FFlowModule, ClrIcon, ClrFormsModule, FormsModule, ClrSignpostModule, ClrIfOpen, TestPlanActionEditorComponent],
   templateUrl: './test-plan-action-node.component.html',
   styleUrl: '../../view/modeller/live-modeller.css',
-  host: {
-    '[class.node-valid]': 'actionValidation().valid',
-    '[class.node-invalid]': '!actionValidation().valid',
-  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestPlanActionNodeComponent implements OnDestroy {
@@ -49,7 +51,7 @@ export class TestPlanActionNodeComponent implements OnDestroy {
   }
 
   constructor() {
-    ClarityIcons.addIcons(infoCircleIcon);
+    ClarityIcons.addIcons(infoCircleIcon, successStandardIcon, errorStandardIcon);
   }
 
   protected showElementDetails(signpost: ClrSignpost, event: Event): void {

@@ -33,6 +33,12 @@ button,summary { cursor: pointer } button:disabled { cursor: not-allowed }
 .clr-input, .clr-textarea { box-sizing: border-box; width: 100%; max-width: 100%; }
 .clr-select-wrapper { display: block; box-sizing: border-box; width: 100%; max-width: 100%; }
 .clr-select-wrapper select { box-sizing: border-box; width: 100%; max-width: 100%; }
+.element-node .action-editor .clr-control-container,
+.element-node .action-editor .clr-input-group,
+.element-node .action-editor .clr-input-group input,
+.element-node .action-editor .clr-select-wrapper,
+.element-node .action-editor .clr-select-wrapper select { width: 100%; max-width: none; }
+.element-node .action-editor label .clr-form-control { margin-top: 0; }
 .clr-input.ng-invalid.ng-touched:not([readonly]), .clr-input[aria-invalid="true"]:not([readonly]) { border-bottom-color: var(--clr-forms-invalid-color); background: linear-gradient(to bottom, transparent 95%, var(--clr-forms-invalid-color) 95%) no-repeat; background-size: 0 100%; }
 .clr-input.ng-invalid.ng-touched:not([readonly]):focus, .clr-input[aria-invalid="true"]:not([readonly]):focus { border-bottom-color: var(--clr-forms-invalid-color); background-size: 100% 100%; }
 .clr-input.ng-valid.ng-touched:not([readonly]) { border-bottom-color: var(--clr-forms-valid-color); background: linear-gradient(to bottom, transparent 95%, var(--clr-forms-valid-color) 95%) no-repeat; background-size: 0 100%; }
@@ -50,7 +56,7 @@ main { padding: var(--space-md); min-width:0 } summary { padding: var(--space-xs
 fieldset,.controls { margin: var(--space-sm) 0 } fieldset { border:1px solid var(--line); padding: var(--space-sm) } .context .clr-select-wrapper { min-width:7rem }
 .sections { background:var(--surface); margin: var(--space-sm) 0; padding: var(--space-xs) } .sections>* { flex:1; text-align:center }
 .table { margin: var(--space-sm) 0 } .table th,.table td { text-align:left!important; padding: var(--space-xs) var(--space-sm)!important }
-.btn { margin: 0 var(--space-xs) } button[aria-pressed=true] { background:var(--cds-alias-object-interaction-background-selected) }
+button[aria-pressed=true] { background:var(--cds-alias-object-interaction-background-selected) }
 footer { justify-content:flex-end; margin-top: var(--space-sm) } .modal-body label { padding: var(--space-xs) }
 .designer { padding: 0; overflow: hidden; }
 .designer aside { padding: var(--space-sm); border-right:1px solid var(--line) }

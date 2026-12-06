@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
+import { ClrAlertModule } from '@clr/angular';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TestPlanModellerService, type ElementPaletteItem } from '../../features/test-plan-modeller/test-plan-modeller.service';
@@ -15,7 +16,7 @@ const defaultPlanLabel = 'Modelled test plan';
 
 @Component({
   selector: 'app-live-modeller',
-  imports: [TestPlanModellerCanvasComponent, TestPlanModellerPaletteSidebarComponent,
+  imports: [ClrAlertModule, TestPlanModellerCanvasComponent, TestPlanModellerPaletteSidebarComponent,
     CreateTestPlanDialogComponent, TestPlanDefinitionPreviewDialogComponent],
   templateUrl: './live-modeller.html',
   styleUrl: './live-modeller.css',

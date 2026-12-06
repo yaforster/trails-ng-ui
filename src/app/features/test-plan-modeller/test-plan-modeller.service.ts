@@ -14,6 +14,7 @@ import {
 } from './test-plan-graph-groups';
 import { TestPlanGraphValidationService } from './test-plan-graph-validation.service';
 import { TestPlanModellerQueuedDefinitionStore } from './test-plan-modeller-queued-definition.store';
+import { TestPlanModellerFeedbackService } from './test-plan-modeller-feedback.service';
 import { TestPlanModellerWorkspace } from '../../services/test-plan-modeller';
 
 export type { ActionFormState, ElementFlowConnection, ElementFlowGroup, ElementFlowNode, ElementPaletteItem } from './test-plan-modeller-graph.models';
@@ -22,6 +23,7 @@ export type { ActionFormState, ElementFlowConnection, ElementFlowGroup, ElementF
 export class TestPlanModellerService {
   private readonly queuedDefinitions = inject(TestPlanModellerQueuedDefinitionStore);
   private readonly validation = inject(TestPlanGraphValidationService);
+  private readonly feedback = inject(TestPlanModellerFeedbackService);
   private readonly workspace = inject(TestPlanModellerWorkspace);
   readonly actionTypes = actionTypes;
   readonly valueComputationTypes = valueComputationTypes;
@@ -38,8 +40,8 @@ export class TestPlanModellerService {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly catalogueError = signal('');
-  readonly error = signal('');
-  readonly message = signal('');
+  readonly error = this.feedback.error;
+  readonly message = this.feedback.message;
   private readonly planLabel = signal('Modelled test plan');
   private workspaceRequest = 0;
   private canvasGeneration = 0;
@@ -88,17 +90,16 @@ export class TestPlanModellerService {
     this.updatePlanLabel(normalizedLabel);
     this.pendingSaves++;
     this.saving.set(true);
-    this.error.set('');
-    this.message.set('');
+    this.clearFeedback();
     try {
       const savedPlan = await this.workspace.create(applicationId, stageId, this.testPlanDefinition());
       if (this.isCurrentWorkspaceRequest(request)) {
-        this.message.set(`Test plan “${savedPlan.label ?? normalizedLabel}” was created.`);
+        this.showMessage(`Test plan “${savedPlan.label ?? normalizedLabel}” was created.`);
       }
       return true;
     } catch (error) {
       if (this.isCurrentWorkspaceRequest(request)) {
-        this.error.set(error instanceof Error ? error.message : 'The test plan could not be saved.');
+        this.showError(error instanceof Error ? error.message : 'The test plan could not be saved.');
       }
       return false;
     } finally {
@@ -109,12 +110,11 @@ export class TestPlanModellerService {
 
   importDefinitionForCurrentWorkspace(definition: TestPlanDefinition): void {
     this.importDefinition(definition, this.elements());
-    this.message.set('Test plan definition imported.');
+    this.showMessage('Test plan definition imported.');
   }
 
   clearFeedback(): void {
-    this.error.set('');
-    this.message.set('');
+    this.feedback.clear();
   }
 
   reset(): void {
@@ -150,12 +150,11 @@ export class TestPlanModellerService {
       position: nodePositions.get(node.id) ?? node.position,
     })));
     this.groups.set(groups);
-    this.error.set('');
-    this.message.set('Automatic layout applied.');
+    this.showMessage('Automatic layout applied.');
   }
 
   reportAutomaticLayoutFailure(): void {
-    this.error.set('Automatic layout could not be calculated.');
+    this.showError('Automatic layout could not be calculated.');
   }
 
   addGroup(position: IPoint, size: { width: number; height: number }, nodeIds: string[]): void {
@@ -269,8 +268,7 @@ export class TestPlanModellerService {
     this.testDataSets.set([]);
     this.testDataError.set(null);
     this.catalogueError.set('');
-    this.error.set('');
-    this.message.set('');
+    this.clearFeedback();
     if (!applicationId || !stageId) this.loading.set(false);
   }
 
@@ -291,13 +289,13 @@ export class TestPlanModellerService {
   ): void {
     if (!planId || result.status === 'fulfilled' && result.value === null) return;
     if (result.status === 'rejected') {
-      this.error.set('The selected test plan could not be loaded.');
+      this.showError('The selected test plan could not be loaded.');
       return;
     }
     const definition = result.value;
     if (!this.isCurrentWorkspaceRequest(request) || !definition) return;
     this.importDefinition(definition, elements);
-    this.message.set(`Viewing “${definition.label ?? `test plan ${planId}`}”. Saving creates a new test plan.`);
+    this.showMessage(`Viewing “${definition.label ?? `test plan ${planId}`}”. Saving creates a new test plan.`);
   }
 
   private acceptElements(result: PromiseSettledResult<Element[]>): Element[] {
@@ -319,6 +317,14 @@ export class TestPlanModellerService {
 
   private failureMessage(reason: unknown, fallback: string): string {
     return reason instanceof Error ? reason.message : fallback;
+  }
+
+  private showMessage(message: string): void {
+    this.feedback.showMessage(message);
+  }
+
+  private showError(message: string): void {
+    this.feedback.showError(message);
   }
 
   private isCurrentWorkspaceRequest(request: number): boolean {

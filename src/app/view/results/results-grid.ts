@@ -17,7 +17,7 @@ import type { CatalogueRow } from '../../services/catalogue-workspace';
       <button type="button" class="btn" [disabled]="loading() || !stageId()" (click)="reload.emit()">Reload</button>
     </div>
     @if (stageId()) {
-      <clr-datagrid [clrDgLoading]="loading()">
+      <clr-datagrid class="results-grid" [clrDgLoading]="loading()">
         <clr-dg-column [clrDgField]="'id'">ID</clr-dg-column>
         <clr-dg-column [clrDgField]="'label'">Label</clr-dg-column>
         <clr-dg-column [clrDgField]="'indicator'">Result</clr-dg-column>
@@ -52,6 +52,8 @@ import type { CatalogueRow } from '../../services/catalogue-workspace';
     } @else { <p>Select an application and stage to browse test results.</p> }
   `,
   styles: [`
+    :host { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+    .results-grid { flex: 1 1 auto; min-height: 0; }
     .filters { display: flex; flex-wrap: wrap; gap: var(--layout-gap); margin-bottom: var(--space-sm); }
     .results-filters { align-items: flex-end; }
     .actions-cell { text-align: right; }

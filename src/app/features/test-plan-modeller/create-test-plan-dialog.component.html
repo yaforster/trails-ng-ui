@@ -8,7 +8,7 @@
         <input clrInput type="text" [value]="name()" maxlength="255" placeholder="Enter a test plan name"
           (input)="onNameInput($event)" />
       </clr-input-container>
-      @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+      @if (error()) { <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{ error() }}</span></clr-alert-item></clr-alert> }
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" type="button" [disabled]="loading()" (click)="close.emit()">Cancel</button>

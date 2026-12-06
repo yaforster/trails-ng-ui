@@ -13,129 +13,151 @@
     [fOutputMultiple]="true"
   ></div>
 
-  <div class="element-header">
-    <span class="element-label" [title]="currentNode.elementLabel">{{ currentNode.elementLabel }}</span>
-  </div>
-
-  <button
-    class="node-icon-button delete-node-button"
-    type="button"
-    fDragBlocker
-    (click)="deleteNode.emit(currentNode.id)"
-    aria-label="Delete action"
-    title="Delete action"
-  >
-    <clr-icon shape="trash" size="16" aria-hidden="true" />
-  </button>
-
-  <div class="element-tools">
-    <clr-signpost #elementInfoSignpost [clrSignpostHideTrigger]="true">
-      <button
-        class="node-icon-button element-info-button"
-        type="button"
-        fDragBlocker
-        [attr.aria-label]="'Show element details for ' + currentNode.elementLabel"
-        aria-haspopup="dialog"
-        title="Element details"
-        (mouseenter)="showElementDetails(elementInfoSignpost, $event)"
-        (mouseleave)="scheduleElementDetailsClose()"
-        (focus)="showElementDetails(elementInfoSignpost, $event)"
-        (blur)="scheduleElementDetailsClose()"
-        (click)="showElementDetails(elementInfoSignpost, $event)"
-      >
-        <clr-icon shape="info-circle" size="16" aria-hidden="true" />
-      </button>
-      <ng-template [(clrIfOpen)]="elementDetailsOpen">
-        <clr-signpost-content
-          clrPosition="right-middle"
-          class="element-details-signpost"
-          (mouseenter)="cancelElementDetailsClose()"
-          (mouseleave)="scheduleElementDetailsClose()"
-          (focusin)="cancelElementDetailsClose()"
-          (focusout)="scheduleElementDetailsClose()"
+  <div class="clr-row node-grid">
+    <div class="clr-col-12">
+      <div class="element-header">
+        <span class="element-header-spacer" aria-hidden="true"></span>
+        <span
+          class="element-label"
+          [class.element-label-valid]="actionValidation().valid"
+          [class.element-label-invalid]="!actionValidation().valid"
+          [title]="currentNode.elementLabel"
         >
-          <clr-signpost-title>Element details</clr-signpost-title>
-          <dl class="element-details-list">
-            <div><dt>Type</dt><dd>{{ currentNode.type }}</dd></div>
-            <div><dt>Locator type</dt><dd>{{ currentNode.locatorType }}</dd></div>
-            <div>
-              <dt>Locator</dt>
-              <dd class="element-locator-value">
-                {{ currentNode.locatorString || 'No locator available' }}
-              </dd>
-            </div>
-          </dl>
-        </clr-signpost-content>
-      </ng-template>
-    </clr-signpost>
-    @if (currentNode.parentGroupId) {
-      <button
-        class="node-icon-button remove-from-group-button"
-        type="button"
-        fDragBlocker
-        (click)="removeFromGroup()"
-        aria-label="Remove action from group"
-        title="Remove from group"
-      >
-        <clr-icon shape="unlink" size="16" aria-hidden="true" />
-      </button>
-    }
-  </div>
+          <clr-icon
+            [shape]="actionValidation().valid ? 'success-standard' : 'error-standard'"
+            [status]="actionValidation().valid ? 'success' : 'danger'"
+            size="16"
+            aria-hidden="true"
+          />
+          <span>{{ currentNode.elementLabel }}</span>
+        </span>
 
-  <div class="action-data">
-    <div class="action-type-row">
-      <clr-select-container>
-        <label for="action-type-{{ currentNode.id }}">Action type</label>
-        <select
-          clrSelect
-          id="action-type-{{ currentNode.id }}"
-          name="action-type-{{ currentNode.id }}"
-          required
-          [ngModel]="currentNode.action.detailsType ?? ''"
-          [ngModelOptions]="{ standalone: true }"
-          #actionTypeControl="ngModel"
-          [disabled]="!!currentNode.defaultActionType"
-          (ngModelChange)="onActionTypeChange($event)"
-          fDragBlocker
-        >
-          @if (!currentNode.defaultActionType) {
-            <option value="">Select action</option>
+        <div class="element-tools">
+          @if (currentNode.parentGroupId) {
+            <button
+              class="btn btn-sm btn-outline btn-icon modeller-icon-button remove-from-group-button"
+              type="button"
+              fDragBlocker
+              (click)="removeFromGroup()"
+              aria-label="Remove action from group"
+              title="Remove from group"
+            >
+              <clr-icon shape="unlink" aria-hidden="true" />
+            </button>
           }
-          @for (actionType of selectableActionTypes(); track actionType) {
-            <option [value]="actionType">{{ actionTypeLabel(actionType) }}</option>
-          }
-        </select>
-        @if (actionTypeControl.invalid && actionTypeControl.touched) {
-          <clr-control-error>Select an action type.</clr-control-error>
-        }
-      </clr-select-container>
+          <clr-signpost #elementInfoSignpost [clrSignpostHideTrigger]="true">
+            <button
+              class="btn btn-sm btn-outline btn-icon modeller-icon-button element-info-button"
+              type="button"
+              fDragBlocker
+              [attr.aria-label]="'Show element details for ' + currentNode.elementLabel"
+              aria-haspopup="dialog"
+              title="Element details"
+              (mouseenter)="showElementDetails(elementInfoSignpost, $event)"
+              (mouseleave)="scheduleElementDetailsClose()"
+              (focus)="showElementDetails(elementInfoSignpost, $event)"
+              (blur)="scheduleElementDetailsClose()"
+              (click)="showElementDetails(elementInfoSignpost, $event)"
+            >
+              <clr-icon shape="info-circle" aria-hidden="true" />
+            </button>
+            <ng-template [(clrIfOpen)]="elementDetailsOpen">
+              <clr-signpost-content
+                clrPosition="right-middle"
+                class="element-details-signpost"
+                (mouseenter)="cancelElementDetailsClose()"
+                (mouseleave)="scheduleElementDetailsClose()"
+                (focusin)="cancelElementDetailsClose()"
+                (focusout)="scheduleElementDetailsClose()"
+              >
+                <clr-signpost-title>Element details</clr-signpost-title>
+                <dl class="element-details-list">
+                  <div><dt>Type</dt><dd>{{ currentNode.type }}</dd></div>
+                  <div><dt>Locator type</dt><dd>{{ currentNode.locatorType }}</dd></div>
+                  <div>
+                    <dt>Locator</dt>
+                    <dd class="element-locator-value">
+                      {{ currentNode.locatorString || 'No locator available' }}
+                    </dd>
+                  </div>
+                </dl>
+              </clr-signpost-content>
+            </ng-template>
+          </clr-signpost>
+          <button
+            class="btn btn-sm btn-danger btn-icon modeller-icon-button delete-node-button"
+            type="button"
+            fDragBlocker
+            (click)="deleteNode.emit(currentNode.id)"
+            aria-label="Delete action"
+            title="Delete action"
+          >
+            <clr-icon shape="trash" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
-    @if (currentNode.action.detailsType) {
-      <clr-input-container class="action-label-field">
-        <label for="action-label-{{ currentNode.id }}">Action label</label>
-        <input
-          clrInput
-          id="action-label-{{ currentNode.id }}"
-          name="action-label-{{ currentNode.id }}"
-          type="text"
-          required
-          fDragBlocker
-          placeholder="Name this action"
-          [ngModel]="currentNode.label"
-          [ngModelOptions]="{ standalone: true }"
-          #actionLabelControl="ngModel"
-          (ngModelChange)="onNodeLabelChange($event)"
-        />
-        @if (actionLabelControl.invalid && actionLabelControl.touched) {
-          <clr-control-error>Enter an action label.</clr-control-error>
-        }
-      </clr-input-container>
-      <app-test-plan-action-editor
-        [node]="currentNode"
-        [testDataSets]="testDataSets()"
-        [testDataLoading]="testDataLoading()"
-        [testDataError]="testDataError()"
-      />
-    }
+
+    <div class="clr-col-12">
+      <div class="action-data">
+        <div class="clr-row field-grid">
+          <div class="clr-col-12 action-type-row">
+            <clr-select-container>
+              <label for="action-type-{{ currentNode.id }}">Action type</label>
+              <select
+                clrSelect
+                id="action-type-{{ currentNode.id }}"
+                name="action-type-{{ currentNode.id }}"
+                required
+                [ngModel]="currentNode.action.detailsType ?? ''"
+                [ngModelOptions]="{ standalone: true }"
+                #actionTypeControl="ngModel"
+                [disabled]="!!currentNode.defaultActionType"
+                (ngModelChange)="onActionTypeChange($event)"
+                fDragBlocker
+              >
+                @if (!currentNode.defaultActionType) {
+                  <option value="">Select action</option>
+                }
+                @for (actionType of selectableActionTypes(); track actionType) {
+                  <option [value]="actionType">{{ actionTypeLabel(actionType) }}</option>
+                }
+              </select>
+              @if (actionTypeControl.invalid && actionTypeControl.touched) {
+                <clr-control-error>Select an action type.</clr-control-error>
+              }
+            </clr-select-container>
+          </div>
+          @if (currentNode.action.detailsType) {
+            <app-test-plan-action-editor
+              class="clr-col-12"
+              [node]="currentNode"
+              [testDataSets]="testDataSets()"
+              [testDataLoading]="testDataLoading()"
+              [testDataError]="testDataError()"
+            />
+            <clr-input-container class="action-label-field clr-col-12">
+              <label for="action-label-{{ currentNode.id }}">Action description</label>
+              <input
+                clrInput
+                id="action-label-{{ currentNode.id }}"
+                name="action-label-{{ currentNode.id }}"
+                type="text"
+                required
+                fDragBlocker
+                placeholder="Describe this action"
+                [ngModel]="currentNode.label"
+                [ngModelOptions]="{ standalone: true }"
+                #actionLabelControl="ngModel"
+                (ngModelChange)="onNodeLabelChange($event)"
+              />
+              @if (actionLabelControl.invalid && actionLabelControl.touched) {
+                <clr-control-error>Enter an action description.</clr-control-error>
+              }
+            </clr-input-container>
+          }
+        </div>
+      </div>
+    </div>
   </div>
 </ng-container>

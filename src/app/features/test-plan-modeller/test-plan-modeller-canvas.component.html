@@ -63,10 +63,11 @@
         [fInputId]="connection.targetConnectorId"
         fBehavior="fixed"
         fType="segment"
+        [fReassignDisabled]="true"
       >
         <f-connection-marker-arrow type="f-connection-marker-end-all-states" />
         <button
-          class="edge-delete-button"
+          class="btn btn-sm btn-danger btn-icon modeller-icon-button edge-delete-button"
           type="button"
           aria-label="Delete edge"
           fConnectionContent
@@ -82,6 +83,7 @@
     @for (node of graph.nodes(); track node.id) {
       <app-test-plan-action-node
         class="element-node"
+        clr-layout-container
         fNode
         fDragHandle
         [fNodeId]="node.id"
@@ -104,8 +106,8 @@
 </f-flow>
 
 <div class="viewport-actions" aria-live="polite">
-  @if (validationWarning()) {
-    <clr-alert clrAlertType="warning" [clrAlertClosable]="false" role="status">
+  @if (validationWarning() && warningVisible()) {
+    <clr-alert clrAlertType="warning" [clrAlertClosable]="false" role="status" class="transient-alert">
       <clr-alert-item>
         <span class="alert-text"><strong>Test plan cannot be saved.</strong> {{ validationWarning() }}</span>
       </clr-alert-item>
@@ -113,11 +115,15 @@
   }
 
   @if (message()) {
-    <span class="create-state success">{{ message() }}</span>
+        <clr-alert clrAlertType="success" class="transient-alert" role="status">
+          <clr-alert-item><span class="alert-text">{{ message() }}</span></clr-alert-item>
+        </clr-alert>
   }
 
   @if (error()) {
-    <span class="create-state error">{{ error() }}</span>
+        <clr-alert clrAlertType="danger" class="transient-alert" role="alert">
+          <clr-alert-item><span class="alert-text">{{ error() }}</span></clr-alert-item>
+        </clr-alert>
   }
 
   <div class="viewport-toolbar" aria-label="Modeller tools">
@@ -166,7 +172,7 @@
       (pointerdown)="stopViewportControlDrag($event)"
       (click)="toggleFullscreen.emit()"
     >
-      <clr-icon [attr.shape]="fullscreen() ? 'window-restore' : 'window-max'" aria-hidden="true" />
+      <clr-icon [shape]="fullscreen() ? 'window-restore' : 'window-max'" aria-hidden="true" />
     </button>
     <span class="viewport-toolbar-divider" aria-hidden="true"></span>
     <button

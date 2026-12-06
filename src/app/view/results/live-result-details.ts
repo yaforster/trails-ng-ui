@@ -4,12 +4,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClrTimelineLayout, ClrTimelineModule, ClrTimelineStepState } from '@clr/angular/timeline';
 import { ClrSignpostModule } from '@clr/angular/popover/signpost';
 import { ClrIfOpen } from '@clr/angular/popover/common';
+import { ClrAlertModule } from '@clr/angular';
 import { checkCircleIcon, ClarityIcons, ClrIcon, eyeIcon, helpInfoIcon, printerIcon, timesCircleIcon, warningStandardIcon } from '@clr/angular/icon';
 import { ResultDetailsService, type ResultAction, type ResultDetails, type ResultPath } from '../../services/result-details';
 import { pathOutcome, testSetOutcome } from '../../shared/domain/result-outcome';
 
 @Component({
-  imports: [RouterLink, DatePipe, ClrTimelineModule, ClrSignpostModule, ClrIfOpen, ClrIcon],
+  imports: [RouterLink, DatePipe, ClrTimelineModule, ClrSignpostModule, ClrIfOpen, ClrIcon, ClrAlertModule],
   templateUrl: './live-result-details.html',
   styleUrl: './live-result-details.css',
 })

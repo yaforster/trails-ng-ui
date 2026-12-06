@@ -17,68 +17,76 @@
 .palette-label { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette-status { margin: 0; padding: var(--space-sm); }
 .modeller-shell > app-test-plan-modeller-canvas { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 0.25rem; }
-.canvas-viewport { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 28rem; overflow: hidden; --canvas-background: var(--surface); --canvas-grid-color: color-mix(in srgb, var(--line) 75%, transparent); --ff-color-surface-canvas: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-minimap-border-color: var(--line); --ff-minimap-node-color: var(--cds-alias-typography-color-500); --ff-minimap-node-selected-color: var(--cds-alias-object-interaction-color); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-object-interaction-color); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; }
-f-flow { display: block; position: relative; width: 100%; height: 100%; min-height: 28rem; overflow: hidden; background: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-object-interaction-color); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; }
+.canvas-viewport { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 28rem; overflow: hidden; --canvas-background: var(--surface); --canvas-grid-color: color-mix(in srgb, var(--line) 75%, transparent); --ff-color-surface-canvas: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-minimap-border-color: var(--line); --ff-minimap-node-color: var(--cds-alias-typography-color-500); --ff-minimap-node-selected-color: var(--cds-alias-typography-color-500); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-typography-color-500); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; --ff-color-connection: var(--cds-alias-typography-color-500); --ff-color-connection-hover: var(--cds-alias-typography-color-500); --ff-color-accent: var(--cds-alias-typography-color-500); --ff-connection-color: var(--cds-alias-typography-color-500); --ff-connection-hover-color: var(--cds-alias-typography-color-500); --ff-connection-selected-color: var(--cds-alias-typography-color-500); --ff-marker-color: var(--cds-alias-typography-color-500); --ff-connection-drag-handle-stroke: transparent; }
+f-flow { display: block; position: relative; width: 100%; height: 100%; min-height: 28rem; overflow: hidden; background: var(--canvas-background); --ff-flow-background-color: var(--canvas-background); --ff-flow-text-color: var(--cds-alias-typography-color-500); --ff-canvas-background-color: transparent; --ff-background-line-color: var(--canvas-grid-color); --ff-minimap-background-color: var(--surface); --ff-node-color: var(--cds-alias-typography-color-500); --ff-node-background-color: var(--surface); --ff-node-border-color: var(--line); --ff-connector-background-color: var(--surface); --ff-connector-border-color: var(--cds-alias-typography-color-500); --ff-connector-size: 0.875rem; --ff-connector-border-width: 1px; --ff-connector-input-radius: 0.1875rem; --ff-color-connection: var(--cds-alias-typography-color-500); --ff-color-connection-hover: var(--cds-alias-typography-color-500); --ff-color-accent: var(--cds-alias-typography-color-500); --ff-connection-color: var(--cds-alias-typography-color-500); --ff-connection-hover-color: var(--cds-alias-typography-color-500); --ff-connection-selected-color: var(--cds-alias-typography-color-500); --ff-marker-color: var(--cds-alias-typography-color-500); --ff-connection-drag-handle-stroke: transparent; }
 :host ::ng-deep f-flow .node-connector.f-node-output:not(.f-node) { border-radius: var(--ff-connector-input-radius) !important; }
 :host ::ng-deep f-flow .f-canvas { background: transparent !important; }
 :host ::ng-deep f-flow .f-background line { stroke: var(--canvas-grid-color) !important; stroke-width: 1px; opacity: 0.4; }
 f-canvas { display: block; width: 100%; height: 100%; }
-.element-node { position: relative; width: 18rem; padding: var(--space-xs); border: 1px solid var(--line); border-radius: 0.25rem; color: var(--cds-alias-typography-color-500); --ff-node-color: var(--cds-alias-typography-color-500); background: var(--surface); box-shadow: var(--cds-alias-object-shadow-100); cursor: move; }
-.element-node.node-valid { border-color: var(--clr-forms-valid-color); }
-.element-node.node-invalid { border-color: var(--clr-forms-invalid-color); }
-.node-connector { display: grid; place-items: center; width: 0.875rem; height: 0.875rem; border: 1px solid var(--cds-alias-object-interaction-color); border-radius: 0.1875rem; color: var(--cds-alias-object-interaction-color); background: var(--surface); }
-.connector-left { position: absolute; top: 50%; left: -0.5rem; transform: translateY(-50%); }
-.connector-right { position: absolute; top: 50%; right: -0.5rem; transform: translateY(-50%); }
-.action-data { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-xs); border-top: 1px solid var(--line); }
+.element-node { position: relative; width: 18rem; padding: var(--space-sm); border: 1px solid var(--line); border-radius: 0.25rem; color: var(--cds-alias-typography-color-500); --ff-node-color: var(--cds-alias-typography-color-500); background: var(--surface); box-shadow: var(--cds-alias-object-shadow-100); cursor: move; }
+.node-grid, .field-grid { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; margin: 0; }
+.node-grid { row-gap: var(--space-xs); }
+.node-grid > [class*="clr-col-"], .field-grid > [class*="clr-col-"] { width: 100%; max-width: none; min-width: 0; padding: 0; }
+.node-connector { display: grid; place-items: center; width: 0.875rem; height: 0.875rem; border: 1px solid var(--cds-alias-typography-color-500); border-radius: 0.1875rem; color: var(--cds-alias-typography-color-500); background: var(--surface); }
+.connector-left { position: absolute; top: 50%; left: -0.75rem; transform: translateY(-50%); }
+.connector-right { position: absolute; top: 50%; right: -0.75rem; transform: translateY(-50%); }
+.action-data { display: block; min-width: 0; margin-top: 0; padding-top: var(--space-sm); border-top: 1px solid var(--line); }
 .action-type-row { display: flex; justify-content: center; }
 .action-type-row clr-select-container { width: min(100%, 14rem); margin: 0; }
 :host ::ng-deep .action-type-row .clr-control-container,
 :host ::ng-deep .action-type-row .clr-select-wrapper,
 :host ::ng-deep .action-type-row select { width: 100%; }
 .action-label-field { margin: 0; }
-.action-label-field input { width: 100%; }
-.element-header { min-width: 0; min-height: 1.75rem; padding-inline-end: 2rem; font-size: 0.75rem; font-weight: 600; text-align: start; }
-.element-header .element-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.element-tools { display: flex; min-height: 1.75rem; align-items: center; gap: var(--space-xs); }
+.action-label-field .clr-control-container, .action-label-field input { width: 100%; }
+.element-header { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; min-height: 1.75rem; font-size: 0.75rem; font-weight: 600; }
+.element-header-spacer { display: none; }
+.element-header .element-label { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-xs); min-width: 0; overflow: hidden; white-space: nowrap; }
+.element-header .element-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.element-header .element-label clr-icon { flex: 0 0 1rem; }
+.element-label-valid { color: var(--clr-forms-valid-color); }
+.element-label-invalid { color: var(--clr-forms-invalid-color); }
+.element-tools { display: flex; flex: 0 0 auto; min-height: 1.75rem; align-items: center; gap: var(--space-xs); }
+.element-tools .btn, .edge-delete-button { margin: 0; }
 .element-tools clr-signpost { display: contents; }
-:host(.element-node) > .delete-node-button { position: absolute; inset-block-start: var(--space-xs); inset-inline-end: var(--space-xs); z-index: 1; }
 .element-details-signpost { width: min(22rem, 70vw); max-width: min(22rem, 70vw); }
 .element-details-list { display: grid; gap: var(--space-xs); margin: 0; }
 .element-details-list > div { min-width: 0; padding: var(--space-xs); border: 1px solid var(--line); border-radius: 0.1875rem; }
 .element-details-list dt { color: var(--cds-alias-typography-color-500); font-size: 0.6875rem; }
 .element-details-list dd { margin: 0; font-size: 0.75rem; }
 .element-details-list .element-locator-value { overflow-wrap: anywhere; white-space: pre-wrap; }
-.node-icon-button, .delete-node-button, .edge-delete-button, .group-delete-button, .locator-chip { display: inline-grid; box-sizing: border-box; flex: 0 0 1.75rem; width: 1.75rem; min-width: 1.75rem; max-width: 1.75rem; height: 1.75rem; min-height: 1.75rem; max-height: 1.75rem; aspect-ratio: 1; place-items: center; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0.1875rem; color: var(--cds-alias-object-interaction-color); background: var(--surface); line-height: 1; }
-.node-icon-button, .delete-node-button, .edge-delete-button, .group-delete-button { cursor: pointer; }
-.node-icon-button:hover, .delete-node-button:hover, .edge-delete-button:hover, .group-delete-button:hover { border-color: var(--cds-alias-object-interaction-color); background: var(--cds-alias-object-interaction-background); }
-.delete-node-button { color: var(--cds-alias-status-danger); }
+.group-delete-button, .locator-chip { display: inline-grid; box-sizing: border-box; flex: 0 0 1.75rem; width: 1.75rem; min-width: 1.75rem; max-width: 1.75rem; height: 1.75rem; min-height: 1.75rem; max-height: 1.75rem; aspect-ratio: 1; place-items: center; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 0.1875rem; color: var(--cds-alias-object-interaction-color); background: var(--surface); line-height: 1; }
+.group-delete-button { cursor: pointer; }
+.group-delete-button:hover { border-color: var(--cds-alias-object-interaction-color); background: var(--cds-alias-object-interaction-background); }
 .locator-chip { color: var(--cds-alias-typography-color-500); }
-.action-editor { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-xs); border-top: 1px solid var(--line); cursor: default; }
-.action-editor .clr-select-wrapper, .action-editor clr-number-input-container { width: 100%; min-width: 0; }
+.action-editor { display: flex; flex-direction: column; gap: var(--space-xs); cursor: default; }
+.action-editor, .action-editor label, .action-editor .clr-control-container, .action-editor .clr-input-group, .action-editor .clr-select-wrapper, .action-editor clr-number-input-container { width: 100%; min-width: 0; text-align: left; }
+.action-editor .clr-select-wrapper select, .action-editor .clr-input-group input { width: 100%; }
 .action-editor input.clr-input, .node-title input.clr-input, .action-editor textarea.clr-textarea { width: 100%; min-width: 0; }
 .action-editor label:not(.checkbox-field) { display: flex; flex-direction: column; gap: var(--space-xs); }
 .action-editor .checkbox-field { display: flex; flex-direction: row; align-items: center; gap: var(--space-xs); padding-top: 0; }
-.action-editor .checkbox-field .clr-control-label { flex: 1; min-width: 0; }
-.edge-delete-button { background: var(--surface); }
+.action-editor .checkbox-field .clr-control-label { flex: 1; min-width: 0; text-align: left; }
 .action-group { position: relative; border: 1px solid var(--cds-alias-object-interaction-color); border-radius: 0.3rem; background: color-mix(in srgb, var(--cds-alias-object-interaction-background) 35%, transparent); }
 .action-group-header { position: absolute; inset: auto 0 calc(100% + var(--space-xs)); z-index: 20; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--cds-alias-object-interaction-color); border-radius: 0.25rem; background: var(--surface); box-shadow: var(--cds-alias-object-shadow-100); }
 .action-group-label { flex: 1; min-width: 0; color: inherit; font: inherit; font-weight: 600; }
-.field-grid { margin-inline: 0; row-gap: var(--space-xs); }
-.field-grid > [class*="clr-col-"] { min-width: 0; }
-/* The Clarity grid row owns spacing between paired controls. */
+.field-grid { row-gap: var(--space-sm); }
 .field-grid > clr-number-input-container { margin-top: 0; }
 .field-error { margin: 0; color: var(--cds-alias-status-danger); font-size: 0.75rem; }
 .viewport-actions { position: absolute; inset: auto auto var(--space-md) 50%; z-index: 10; display: flex; align-items: center; flex-direction: column; gap: var(--space-sm); transform: translateX(-50%); pointer-events: none; }
-.viewport-toolbar, .create-state, .viewport-actions clr-alert { pointer-events: auto; }
+.viewport-toolbar, .transient-alert, .viewport-actions clr-alert { pointer-events: auto; }
 .viewport-toolbar { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs); border: 1px solid var(--line); border-radius: 0.25rem; background: var(--surface); box-shadow: var(--cds-alias-object-shadow-100); }
 .viewport-tool-button { display: inline-grid; width: 2rem; height: 2rem; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 0.2rem; color: inherit; background: transparent; cursor: pointer; }
 .viewport-tool-button:hover { border-color: var(--line); background: var(--inset); }
 .viewport-tool-button.primary { color: var(--cds-alias-status-success); }
 .viewport-toolbar-divider { width: 1px; height: 1.5rem; background: var(--line); }
-.create-state { max-width: 22rem; padding: var(--space-sm); border: 1px solid var(--line); border-radius: 0.25rem; background: var(--surface); }
-.viewport-actions clr-alert { max-width: 28rem; }
-.create-state.success { color: var(--cds-alias-status-success); }
-.create-state.error { color: var(--cds-alias-status-danger); }
+.viewport-actions clr-alert { max-width: 28rem; animation: modeller-alert-dismiss 5.18s linear both; }
+@keyframes modeller-alert-dismiss { 0%, 96.5% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .viewport-actions clr-alert { animation: none; } }
+:host ::ng-deep f-flow .f-connection-drag-handle { fill: transparent !important; stroke: transparent !important; pointer-events: none; }
+:host ::ng-deep f-flow .f-connection:not(.f-snap-connection) .f-connection-path { stroke: var(--cds-alias-typography-color-500) !important; }
+:host ::ng-deep f-flow .f-connection:not(.f-snap-connection) .f-marker path { fill: var(--cds-alias-typography-color-500) !important; stroke: var(--cds-alias-typography-color-500) !important; }
+:host ::ng-deep f-flow .edge-delete-button.f-connection-content { background: var(--clr-btn-danger-bg-color) !important; border-color: var(--clr-btn-danger-border-color) !important; color: var(--clr-btn-danger-color) !important; }
+.canvas-viewport, f-flow { --ff-connector-connected-color: var(--cds-alias-typography-color-500); --ff-connector-accent-color: var(--cds-alias-typography-color-500); --ff-connector-disabled-color: var(--surface); --ff-connector-disabled-border-color: var(--cds-alias-typography-color-500); --ff-connector-node-ring-color: var(--canvas-background); }
+.modeller-icon-button { display: inline-grid !important; box-sizing: border-box; flex: 0 0 1.5rem; width: 1.5rem; min-width: 1.5rem; max-width: 1.5rem; height: 1.5rem; min-height: 1.5rem; max-height: 1.5rem; place-items: center; padding: 0 !important; }
 .definition-modal-body { display: flex; flex-direction: column; gap: var(--space-sm); }
 .definition-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .file-button input { display: none; }

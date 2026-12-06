@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ClrVerticalNavModule } from '@clr/angular';
+import { ClrAlertModule } from '@clr/angular';
 import { FExternalItem, FExternalItemPreview } from '@foblex/flow';
 import {
   LucideArrowUpDown,
@@ -78,7 +79,7 @@ const elementIcons: Record<string, string> = {
 
 @Component({
   selector: 'app-test-plan-modeller-palette-sidebar',
-  imports: [ClrVerticalNavModule, FExternalItem, FExternalItemPreview, LucideDynamicIcon, LucideRefreshCw],
+  imports: [ClrVerticalNavModule, ClrAlertModule, FExternalItem, FExternalItemPreview, LucideDynamicIcon, LucideRefreshCw],
   providers: [provideLucideIcons(
     LucideArrowUpDown,
     LucideBox,

@@ -21,18 +21,17 @@
   pointer-events: auto;
   width: max-content;
   max-width: calc(100vw - 2 * var(--page-padding));
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
   margin: 0;
 }
-.notification-close { border: 0; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
+.load-error { display: flex; align-items: center; gap: var(--space-sm); }
 .tree-column, .tree-panel, .catalogue-content { display: flex; flex-direction: column; min-height: 0; }
-.tree-panel { flex: 1; margin: 0; }
+.tree-panel { flex: 1; margin: 0; overflow: hidden; }
+.tree-card-block { display: flex; flex: 1 1 auto; min-height: 0; padding: 0; }
 .tree-scroll { overflow: auto; min-height: 0; }
 .catalogue-content { padding: 0; }
-.catalogue-content > .panel { flex: 1; min-height: 0; margin: 0; overflow: auto; }
-.catalogue-content > .panel.data-grid-panel { display: flex; flex-direction: column; overflow: hidden; }
+.catalogue-content > .card { flex: 1; min-height: 0; margin: 0; overflow: auto; }
+.catalogue-content > .card.data-grid-panel { display: flex; flex-direction: column; overflow: hidden; }
+.data-card-block { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 .data-management-grid { flex: 1 1 auto; min-height: 0; }
 .data-management > .tree-column { padding-inline-end: var(--layout-gap); }
 
@@ -41,7 +40,7 @@
   .data-management { flex-direction: column; gap: var(--layout-gap); }
   .data-management > .tree-column { padding-inline-end: 0; }
   .tree-scroll { max-height: 50dvh; }
-  .catalogue-content > .panel { overflow: visible; }
+  .catalogue-content > .card { overflow: visible; }
 }
 
 .clr-treenode-link { cursor: pointer; }

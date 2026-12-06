@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  effect,
   inject,
   input,
+  OnDestroy,
   output,
   signal,
   viewChild,
@@ -41,15 +43,17 @@ import { TestPlanModellerLayoutService } from './test-plan-modeller-layout.servi
   styles: [':host { display: contents; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TestPlanModellerCanvasComponent {
+export class TestPlanModellerCanvasComponent implements OnDestroy {
   protected readonly graph = inject(TestPlanModellerService);
   protected readonly layoutRunning = signal(false);
+  protected readonly warningVisible = signal(false);
   private readonly layout = inject(TestPlanModellerLayoutService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly flow = viewChild.required(FFlowComponent);
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
   private groupSelectionDrag = false;
+  private warningTimer: ReturnType<typeof setTimeout> | undefined;
   private memberDragStart: {
     nodeId: string;
     groupId: string;
@@ -68,6 +72,14 @@ export class TestPlanModellerCanvasComponent {
   readonly createPlan = output<MouseEvent>();
   readonly previewDefinition = output<void>();
   readonly toggleFullscreen = output<void>();
+
+  constructor() {
+    effect(() => this.showValidationWarning(this.validationWarning()));
+  }
+
+  ngOnDestroy(): void {
+    this.clearWarningTimer();
+  }
 
   protected onCreateNode(event: FCreateNodeEvent<ElementPaletteItem>): void {
     if (!event.data) {
@@ -129,6 +141,19 @@ export class TestPlanModellerCanvasComponent {
 
   protected stopViewportControlDrag(event: PointerEvent): void {
     event.stopPropagation();
+  }
+
+  private showValidationWarning(warning: string | null): void {
+    this.clearWarningTimer();
+    this.warningVisible.set(!!warning);
+    if (warning) {
+      this.warningTimer = setTimeout(() => this.warningVisible.set(false), 5_180);
+    }
+  }
+
+  private clearWarningTimer(): void {
+    if (this.warningTimer !== undefined) clearTimeout(this.warningTimer);
+    this.warningTimer = undefined;
   }
 
   protected deleteNode(nodeId: string): void {

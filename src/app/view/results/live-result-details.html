@@ -6,10 +6,12 @@
     </div>
     <button type="button" class="btn clr-col-auto" [disabled]="loading()" (click)="load()">Reload</button>
   </div>
-  <div class="details-content panel">
+  <div class="details-content card">
+    <div class="card-block details-card-block">
     @if (loading()) { <p role="status">Loading test result…</p> }
-    @if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p> }
-    @if (printError()) { <p class="alert alert-danger" role="alert">{{printError()}}</p> }
+    @if (error() || printError()) {
+      <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{error() || printError()}}</span></clr-alert-item></clr-alert>
+    }
     @if (details(); as detail) {
       <div class="print-heading">
         <h2>{{detail.run.label ?? 'Test run'}} · #{{runId}}</h2>
@@ -76,7 +78,7 @@
                       </clr-signpost>
                       </div>
                     }
-                    @if (action.screenshotFailed) { <p class="alert alert-warning">Screenshot could not be loaded.</p> }
+                    @if (action.screenshotFailed) { <clr-alert clrAlertType="warning" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">Screenshot could not be loaded.</span></clr-alert-item></clr-alert> }
                   </clr-timeline-step-description>
                 </clr-timeline-step>
               } @empty { <p>No action results found.</p> }
@@ -86,5 +88,6 @@
         </section>
       } @empty { <p>No browser results found.</p> }
     }
+    </div>
   </div>
 </div>

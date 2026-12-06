@@ -8,7 +8,7 @@
   <clr-wizard-button [type]="'finish'">{{busy() ? 'Saving…' : 'Create element'}}</clr-wizard-button>
   <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !contextValid()" (clrWizardPageOnLoad)="step.set(0)">
     <ng-template clrPageTitle>Application and stage</ng-template>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+    @if (error() && step() === 0) { <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{error()}}</span></clr-alert-item></clr-alert> }
 
         <label>Application
           <span class="clr-select-wrapper"><select [value]="application() ?? ''" [disabled]="busy()" (change)="selectApplication(+$any($event.target).value)">
@@ -34,8 +34,6 @@
   </clr-wizard-page>
   <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !locatorValid()" (clrWizardPageOnLoad)="step.set(1)">
     <ng-template clrPageTitle>Type and locator</ng-template>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
-
         <label>Element type
           <span class="clr-select-wrapper"><select [value]="type()" (change)="type.set($any($event.target).value)">
             <option value="">Select a type</option>
@@ -51,20 +49,16 @@
   </clr-wizard-page>
   <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !labelValid()" (clrWizardPageOnLoad)="step.set(2)">
     <ng-template clrPageTitle>Name</ng-template>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
-
         <label>Label <input type="text" [value]="label()" (input)="label.set($any($event.target).value)" class="clr-input" /></label>
   </clr-wizard-page>
   <clr-wizard-page [clrWizardPagePreviousDisabled]="!!createdId()"  [clrWizardPageNextDisabled]="busy()" (clrWizardPageOnLoad)="step.set(3)">
     <ng-template clrPageTitle>Screenshot</ng-template>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
-
         <label>Optional screenshot <input type="file" accept="image/*" (change)="selectScreenshot($event)" /></label>
         @if (screenshot()) { <p>Selected: {{screenshot()?.name}}</p> }
   </clr-wizard-page>
   <clr-wizard-page  [clrWizardPagePreventDefault]="true" (clrWizardPageFinish)="submit()" [clrWizardPagePreviousDisabled]="busy()" [clrWizardPageNextDisabled]="busy()" (clrWizardPageOnLoad)="step.set(4)">
     <ng-template clrPageTitle>Confirm</ng-template>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+    @if (error() && step() === 4) { <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{error()}}</span></clr-alert-item></clr-alert> }
 
         <dl>
           <dt>Application</dt><dd>{{application()}}</dd><dt>Stage</dt><dd>{{stage()}}</dd>

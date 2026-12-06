@@ -1,23 +1,28 @@
 <h1>{{resultsView() ? 'Test results' : 'Data management'}}</h1>
 <div class="run-notifications">
 @for (notice of execution.notices(); track notice.id) {
-  <div class="run-notification alert" [class.alert-info]="notice.kind === 'info'"
-    [class.alert-success]="notice.kind === 'success'" [class.alert-warning]="notice.kind === 'warning'"
-    [class.alert-danger]="notice.kind === 'danger'" role="status">
-    <span>{{notice.message}} ({{notice.id}})</span>
-    <button type="button" class="notification-close" aria-label="Dismiss notification"
-      (click)="execution.dismiss(notice.id)">×</button>
-  </div>
+  <clr-alert class="run-notification" [clrAlertType]="notice.kind" [clrAlertClosable]="true"
+    clrCloseButtonAriaLabel="Dismiss notification" (clrAlertClosedChange)="execution.dismiss(notice.id)">
+    <clr-alert-item><span class="alert-text">{{notice.message}} ({{notice.id}})</span></clr-alert-item>
+  </clr-alert>
 }
 </div>
 <app-run-dialog />
 <app-element-wizard (completed)="load()" />
-@if (error()) { <p class="alert alert-danger" role="alert">{{error()}}</p><button class="btn btn-primary" (click)="load()">Retry</button> }
+@if (error()) {
+  <div class="load-error">
+    <clr-alert clrAlertType="danger" [clrAlertLightweight]="true">
+      <clr-alert-item><span class="alert-text">{{error()}}</span></clr-alert-item>
+    </clr-alert>
+    <button class="btn btn-primary" (click)="load()">Retry</button>
+  </div>
+}
 
 
   <div class="data-management clr-row clr-no-gutters">
     <div class="tree-column clr-col-12 clr-col-md-4">
-    <aside class="panel tree-panel" aria-label="Applications and stages">
+    <aside class="card tree-panel" aria-label="Applications and stages">
+      <div class="card-block tree-card-block">
       <div class="tree-scroll">
       <clr-tree>
       @for (application of applications(); track application.id) {
@@ -39,10 +44,12 @@
       }
       </clr-tree>
       </div>
+      </div>
     </aside>
     </div>
     <div class="catalogue-content clr-col-12 clr-col-md-8" [attr.aria-busy]="loading()">
-      <section class="panel" [class.data-grid-panel]="!resultsView()">
+      <section class="card" [class.data-grid-panel]="!resultsView()">
+        <div class="card-block data-card-block">
         @if (resultsView()) {
           <app-results-grid [rows]="visibleRows()" [loading]="loading()"
             [applicationId]="applicationId()" [stageId]="stageId()" [search]="search()"
@@ -167,6 +174,7 @@
           </clr-datagrid>
         } @else { <p>Select an application and stage to browse its data.</p> }
         }
+        </div>
       </section>
     </div>
   </div>

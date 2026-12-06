@@ -4,7 +4,8 @@
 .heading h1 { margin: 0 0 var(--space-xs); }
 .print-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; }
 .print-heading h2 { margin: 0; }
-.details-content { flex: 1; min-height: 0; overflow: auto; margin: 0; }
+.details-content { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; margin: 0; }
+.details-card-block { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .result-section { border: 1px solid var(--line); border-radius: 4px; padding: var(--space-sm); margin-top: var(--space-sm); }
 .result-section.set-success { border-inline-start: 3px solid var(--cds-alias-status-success); }
 .result-section.set-failure { border-inline-start: 3px solid var(--cds-alias-status-danger); }
