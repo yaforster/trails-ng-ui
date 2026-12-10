@@ -1,0 +1,80 @@
+<main class="metrics-page">
+  <div class="metrics-heading clr-row clr-align-items-center">
+    <div class="clr-col">
+      <h1>Test plan metrics</h1>
+      @if (state().data; as data) {
+        <p>{{ data.planLabel }} · Application {{ data.selection.applicationId }} · Stage {{ data.selection.stageId }}</p>
+      }
+    </div>
+    @if (state().data) {
+      <div class="clr-col-auto"><button class="btn btn-outline" type="button" (click)="reload()" [disabled]="state().loading">Reload</button></div>
+    }
+  </div>
+
+  @if (selectionError()) {
+    <clr-alert clrAlertType="info" [clrAlertClosable]="false"><clr-alert-item><span class="alert-text">Select a test plan from Data management to view its metrics.</span></clr-alert-item></clr-alert>
+  } @else if (state().loading) {
+    <p class="loading-state" role="status">Loading test plan history…</p>
+  } @else if (state().error) {
+    <clr-alert clrAlertType="danger" [clrAlertClosable]="false" role="alert"><clr-alert-item><span class="alert-text">{{ state().error }}</span></clr-alert-item></clr-alert>
+    <button class="btn btn-primary" type="button" (click)="reload()">Retry</button>
+  } @else if (state().data; as data) {
+    @if (data.deploymentWarning) {
+      <clr-alert clrAlertType="warning" [clrAlertClosable]="false" role="status"><clr-alert-item><span class="alert-text">Deployment history could not be loaded. Test run metrics are complete.</span></clr-alert-item></clr-alert>
+    }
+
+    <div class="clr-row summary-grid">
+      <div class="clr-col-12 clr-col-md-4"><article class="card metric-card"><div class="card-block"><div class="metric-label">Total test runs</div><div class="metric-value">{{ data.totalRuns }}</div></div></article></div>
+      @for (result of data.resultCounts; track result.indicator) {
+        <div class="clr-col-12 clr-col-md-4"><article class="card metric-card"><div class="card-block"><div class="metric-label">{{ result.label }}</div><div class="metric-value">{{ result.count }} <small>{{ result.percentage | number:'1.0-0' }}%</small></div></div></article></div>
+      }
+    </div>
+
+    <div class="clr-row content-grid">
+      <div class="clr-col-12 clr-col-xl-7">
+        <section class="card"><div class="card-header">Run activity</div><div class="card-block">
+          <div class="activity-calendar" role="img" aria-label="Daily test run activity over the last 52 weeks">
+            @for (day of data.activity; track day.date) { <span [class]="activityClass(day)" [title]="day.label" [attr.aria-label]="day.label"></span> }
+          </div>
+          <div class="activity-legend"><span>Less</span><i class="activity-none"></i><i class="activity-low"></i><i class="activity-medium"></i><i class="activity-high"></i><span>More</span></div>
+          <div class="activity-legend"><span>Day result:</span><i class="activity-success activity-high"></i><span>Success</span><i class="activity-partial activity-high"></i><span>Partial</span><i class="activity-failure activity-high"></i><span>Failure</span></div>
+        </div></section>
+      </div>
+      <div class="clr-col-12 clr-col-xl-5">
+        <section class="card"><div class="card-header">Result mix</div><div class="card-block result-mix">
+          @for (result of data.resultCounts; track result.indicator) {
+            <div class="mix-row"><div class="mix-label"><span>{{ result.label }}</span><strong>{{ result.count }} · {{ result.percentage | number:'1.0-0' }}%</strong></div><clr-progress-bar [clrValue]="result.percentage" [clrMax]="100" [clrColor]="progressColor(result.indicator)" [attr.aria-label]="result.label + ' test runs'"></clr-progress-bar></div>
+          }
+          @if (!data.totalRuns) { <p class="empty-state">No test runs found for this test plan.</p> }
+        </div></section>
+      </div>
+    </div>
+
+    <div class="clr-row content-grid">
+      <div class="clr-col-12 clr-col-xl-7">
+        <section class="card"><div class="card-header">Recent activity</div><div class="card-block timeline">
+          <clr-timeline [clrLayout]="vertical">
+          @for (item of data.timeline; track item.kind + item.timestamp + item.title) {
+            <clr-timeline-step [clrState]="timelineState(item)">
+              <clr-timeline-step-title>{{ item.title }}</clr-timeline-step-title>
+              <clr-timeline-step-description>
+                {{ item.detail }} · {{ item.timestamp | date:'medium' }}
+                @if (runLink(item); as link) { <a [routerLink]="link">View result</a> }
+              </clr-timeline-step-description>
+            </clr-timeline-step>
+          } @empty { <p class="empty-state">No runs or deployments found.</p> }
+          </clr-timeline>
+        </div></section>
+      </div>
+      <div class="clr-col-12 clr-col-xl-5">
+        <section class="card"><div class="card-header">Recent test runs</div><div class="card-block recent-runs">
+          @for (run of data.recentRuns; track run.id ?? run.timestamp) {
+            <div class="recent-run"><div><strong>{{ run.label || ('Run ' + (run.id ?? '')) }}</strong><span>{{ run.timestamp | date:'medium' }}</span></div>
+              @if (recentRunLink(run.id); as link) { <a class="btn btn-sm btn-outline" [routerLink]="link">View</a> }
+            </div>
+          } @empty { <p class="empty-state">No recent test runs.</p> }
+        </div></section>
+      </div>
+    </div>
+  }
+</main>

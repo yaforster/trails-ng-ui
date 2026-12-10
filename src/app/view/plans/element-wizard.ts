@@ -20,6 +20,7 @@ export class ElementWizard {
   private readonly creation = inject(ElementCreation);
   private contextRequest = 0;
   private operationRequest = 0;
+  private creationRequest?: AbortController;
   private opener?: HTMLElement;
   readonly completed = output<void>();
   readonly opened = signal(false);
@@ -39,12 +40,15 @@ export class ElementWizard {
   readonly createdId = signal<number | null>(null);
   readonly busy = signal(false);
   readonly loadingStages = signal(false);
+  readonly loadingCreationLink = signal(false);
+  readonly creationHref = signal('');
   readonly error = signal('');
-  readonly contextValid = computed(() => !!this.application() && !!this.stage() && !this.loadingStages());
+  readonly contextValid = computed(() => !!this.application() && !!this.stage() && !!this.creationHref() &&
+    !this.loadingStages() && !this.loadingCreationLink());
   readonly locatorValid = computed(() => !!this.type() && !!this.locator().trim());
   readonly labelValid = computed(() => !!this.label().trim());
 
-  async open(application: number, stage: number, opener: HTMLElement): Promise<void> {
+  async open(application: number, stage: number, opener: HTMLElement, creationHref = ''): Promise<void> {
     this.reset();
     const request = ++this.operationRequest;
     this.opener = opener;
@@ -53,7 +57,7 @@ export class ElementWizard {
     try {
       this.applications.set(await this.catalogue.applicationOptions());
       if (!this.isCurrentOperation(request)) return;
-      await this.selectApplication(application, stage);
+      await this.selectApplication(application, stage, creationHref);
     } catch {
       if (this.isCurrentOperation(request)) this.error.set('Applications could not be loaded. Please try again.');
     } finally {
@@ -77,11 +81,15 @@ export class ElementWizard {
     }
   }
 
-  async selectApplication(application: number, selectedStage?: number): Promise<void> {
+  async selectApplication(application: number, selectedStage?: number, initialCreationHref = ''): Promise<void> {
     const request = ++this.contextRequest;
+    this.creationRequest?.abort();
     this.application.set(application || null);
     this.stage.set(null);
     this.stages.set([]);
+    this.creationHref.set('');
+    this.loadingCreationLink.set(false);
+    this.error.set('');
     if (!application) return;
     this.loadingStages.set(true);
     try {
@@ -89,11 +97,39 @@ export class ElementWizard {
       if (!this.isCurrentContextRequest(request)) return;
       this.stages.set(activeStages);
       const chosenStage = activeStages.find(item => item.id === selectedStage);
-      if (chosenStage) this.stage.set(chosenStage.id);
+      this.loadingStages.set(false);
+      if (chosenStage) await this.selectStage(chosenStage.id, initialCreationHref);
     } catch {
       if (this.isCurrentContextRequest(request)) this.error.set('Stages could not be loaded. Please try again.');
     } finally {
       if (this.isCurrentContextRequest(request)) this.loadingStages.set(false);
+    }
+  }
+
+  async selectStage(stage: number | null, initialCreationHref = ''): Promise<void> {
+    const request = ++this.contextRequest;
+    this.creationRequest?.abort();
+    this.stage.set(stage);
+    this.creationHref.set('');
+    this.error.set('');
+    const application = this.application();
+    if (!application || !stage) {
+      this.loadingCreationLink.set(false);
+      return;
+    }
+
+    const lookup = new AbortController();
+    this.creationRequest = lookup;
+    this.loadingCreationLink.set(true);
+    try {
+      const href = initialCreationHref || await this.creation.creationLink(application, stage, lookup.signal);
+      if (!lookup.signal.aborted && this.isCurrentContextRequest(request)) this.creationHref.set(href);
+    } catch {
+      if (!lookup.signal.aborted && this.isCurrentContextRequest(request)) {
+        this.error.set('Element creation is unavailable for this stage.');
+      }
+    } finally {
+      if (!lookup.signal.aborted && this.isCurrentContextRequest(request)) this.loadingCreationLink.set(false);
     }
   }
 
@@ -102,11 +138,11 @@ export class ElementWizard {
   }
 
   async submit(): Promise<void> {
-    if (this.busy() || !this.application() || !this.stage() || !this.type() || !this.label().trim() || !this.locator().trim()) return;
+    if (this.busy() || !this.application() || !this.stage() || !this.creationHref() || !this.type() || !this.label().trim() || !this.locator().trim()) return;
     this.busy.set(true);
     try {
       if (!this.createdId()) {
-        const element = await this.creation.create(this.application()!, this.stage()!, {
+        const element = await this.creation.create(this.creationHref(), {
           type: this.type() as ElementTypeValue, locatorType: this.locatorType(),
           locatorString: this.locator().trim(), label: this.label().trim(),
         });
@@ -136,6 +172,8 @@ export class ElementWizard {
   private reset(): void {
     this.contextRequest++;
     this.operationRequest++;
+    this.creationRequest?.abort();
+    this.creationRequest = undefined;
     this.opened.set(false); this.step.set(0); this.applications.set([]); this.stages.set([]);
     this.application.set(null); this.stage.set(null); this.type.set(''); this.locatorType.set(LocatorType.CSS);
     this.locator.set(''); this.label.set(''); this.screenshot.set(null); this.createdId.set(null);

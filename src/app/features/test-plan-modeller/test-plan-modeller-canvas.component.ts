@@ -33,11 +33,12 @@ import { ModellerBackgroundPatternComponent } from './modeller-background-patter
 import { DagreLayoutEngine } from '@foblex/flow-dagre-layout';
 import { LucideWorkflow } from '@lucide/angular';
 import { TestPlanModellerLayoutService } from './test-plan-modeller-layout.service';
+import { TestPlanModellerGroupInteractions } from './test-plan-modeller-group-interactions.service';
 
 @Component({
   selector: 'app-test-plan-modeller-canvas',
   imports: [FFlowModule, ClrAlertModule, ClrIcon, LucideWorkflow, TestPlanActionNodeComponent, ModellerBackgroundPatternComponent],
-  providers: [...provideFLayout(DagreLayoutEngine), TestPlanModellerLayoutService],
+  providers: [...provideFLayout(DagreLayoutEngine), TestPlanModellerLayoutService, TestPlanModellerGroupInteractions],
   templateUrl: './test-plan-modeller-canvas.component.html',
   styleUrl: '../../view/modeller/live-modeller.css',
   styles: [':host { display: contents; }'],
@@ -52,13 +53,8 @@ export class TestPlanModellerCanvasComponent implements OnDestroy {
   private readonly flow = viewChild.required(FFlowComponent);
   private readonly canvas = viewChild.required(FCanvasComponent);
   private readonly zoom = viewChild.required(FZoomDirective);
-  private groupSelectionDrag = false;
   private warningTimer: ReturnType<typeof setTimeout> | undefined;
-  private memberDragStart: {
-    nodeId: string;
-    groupId: string;
-    groupRect: { left: number; top: number; right: number; bottom: number };
-  } | null = null;
+  private readonly groupInteractions = inject(TestPlanModellerGroupInteractions);
 
   readonly testDataSets = input.required<TestDataSet[]>();
   readonly testDataLoading = input.required<boolean>();
@@ -166,124 +162,26 @@ export class TestPlanModellerCanvasComponent implements OnDestroy {
   }
 
   protected onPointerDown(event: PointerEvent): void {
-    this.groupSelectionDrag = event.shiftKey;
-    this.memberDragStart = null;
-    if (event.shiftKey) {
-      return;
-    }
-    const nodeElement = (event.target as HTMLElement).closest<HTMLElement>('[data-node-id]');
-    const node = this.graph
-      .nodes()
-      .find((candidate) => candidate.id === nodeElement?.dataset['nodeId']);
-    const group = this.graph.groups().find((candidate) => candidate.id === node?.parentGroupId);
-    if (node && group) {
-      this.memberDragStart = {
-        nodeId: node.id,
-        groupId: group.id,
-        groupRect: {
-          left: group.position.x,
-          top: group.position.y,
-          right: group.position.x + group.size.width,
-          bottom: group.position.y + group.size.height,
-        },
-      };
-    }
+    this.groupInteractions.beginDrag(event);
   }
 
   protected onDragEnded(): void {
-    if (!this.groupSelectionDrag) {
-      this.ungroupMemberDraggedOutside();
-      return;
-    }
-    this.groupSelectionDrag = false;
-    this.createGroupFromNodes(this.flow().getSelection().fNodeIds);
-  }
-
-  private ungroupMemberDraggedOutside(): void {
-    const dragStart = this.memberDragStart;
-    this.memberDragStart = null;
-    if (!dragStart) {
-      return;
-    }
-    const node = this.graph.nodes().find((candidate) => candidate.id === dragStart.nodeId);
-    const group = this.graph.groups().find((candidate) => candidate.id === node?.parentGroupId);
-    if (!node || !group || group.id !== dragStart.groupId) {
-      return;
-    }
-    const nodeElement = this.elementRef.nativeElement.querySelector<HTMLElement>(
-      `[data-node-id="${node.id}"]`,
-    );
-    if (!nodeElement) {
-      return;
-    }
-    const center = {
-      x: group.position.x + node.position.x + nodeElement.offsetWidth / 2,
-      y: group.position.y + node.position.y + nodeElement.offsetHeight / 2,
-    };
-    const bounds = dragStart.groupRect;
-    if (
-      center.x < bounds.left ||
-      center.x > bounds.right ||
-      center.y < bounds.top ||
-      center.y > bounds.bottom
-    ) {
-      this.graph.ungroupNode(node.id);
-    }
+    this.groupInteractions.finishDrag(this.flow().getSelection().fNodeIds);
   }
 
   protected onDropToGroup(event: FDropToGroupEvent): void {
-    this.graph.addNodesToGroup(event.targetGroupId, event.nodeIds);
+    this.groupInteractions.addNodesToGroup(event.targetGroupId, event.nodeIds);
   }
 
   protected onGroupLabelInput(groupId: string, event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.graph.updateGroupLabel(groupId, input.value);
-  }
-
-  private createGroupFromNodes(nodeIds: string[]): void {
-    if (nodeIds.length === 0) {
-      return;
-    }
-
-    const selectedNodes = this.graph.nodes().filter((node) => nodeIds.includes(node.id));
-    const horizontalPadding = 32;
-    const bottomPadding = 32;
-    const headerPadding = 56;
-    const bounds = selectedNodes.flatMap((node) => {
-      const element = this.elementRef.nativeElement.querySelector<HTMLElement>(
-        `[data-node-id="${node.id}"]`,
-      );
-      const position = this.graph.nodeCanvasPosition(node.id);
-      if (!element || !position) {
-        return [];
-      }
-      return {
-        left: position.x,
-        top: position.y,
-        right: position.x + element.offsetWidth,
-        bottom: position.y + element.offsetHeight,
-      };
-    });
-    if (bounds.length === 0) {
-      return;
-    }
-    const left = Math.min(...bounds.map((bound) => bound.left)) - horizontalPadding;
-    const top = Math.min(...bounds.map((bound) => bound.top)) - headerPadding;
-    const right = Math.max(...bounds.map((bound) => bound.right)) + horizontalPadding;
-    const bottom = Math.max(...bounds.map((bound) => bound.bottom)) + bottomPadding;
-
-    this.graph.addGroup(
-      { x: left, y: top },
-      { width: right - left, height: bottom - top },
-      nodeIds,
-    );
+    this.groupInteractions.updateGroupLabel(groupId, event);
   }
 
   protected onResizeGroup(
     groupId: string,
     rect: { x: number; y: number; width: number; height: number },
   ): void {
-    this.graph.updateGroupRect(groupId, rect);
+    this.groupInteractions.resizeGroup(groupId, rect);
   }
 
   private nodePositionFromDropEvent(event: FCreateNodeEvent<ElementPaletteItem>): IPoint {

@@ -9,24 +9,28 @@ it('validates browser and recipient choices before submitting the selected plan'
   TestBed.configureTestingModule({ providers: [{ provide: TestPlanExecution, useValue: { start } }] });
   const dialog = TestBed.createComponent(RunDialog).componentInstance;
   dialog.open({ id: 42, label: 'Example' }, document.createElement('button'));
-  expect(dialog.canRun()).toBe(false);
+  const canRunWithoutBrowser = dialog.canRun();
   dialog.toggleBrowser(Browser.CHROME);
-  expect(dialog.canRun()).toBe(true);
+  const canRunWithBrowser = dialog.canRun();
   dialog.emailEnabled.set(true);
-  expect(dialog.canRun()).toBe(false);
+  const canRunWithoutValidRecipient = dialog.canRun();
   dialog.email.set('invalid');
   dialog.addEmail();
-  expect(dialog.recipients()).toEqual([]);
+  const recipientsAfterInvalidAddress = dialog.recipients();
   dialog.email.set('person@example.com');
   dialog.addEmail();
-  expect(dialog.canRun()).toBe(true);
+  const canRunWithValidRecipient = dialog.canRun();
   await dialog.run();
-  expect(start).toHaveBeenCalledWith({
-    testPlanID: 42,
-    browsersToTest: [Browser.CHROME],
-    completionNotification: { emailEnabled: true, recipientEmails: ['person@example.com'] },
+  const runRequest = start.mock.calls[0][0];
+  const dialogIsOpenAfterRun = dialog.opened();
+  expect({ canRunWithoutBrowser, canRunWithBrowser, canRunWithoutValidRecipient,
+    recipientsAfterInvalidAddress, canRunWithValidRecipient, runRequest, dialogIsOpenAfterRun }).toEqual({
+    canRunWithoutBrowser: false, canRunWithBrowser: true, canRunWithoutValidRecipient: false,
+    recipientsAfterInvalidAddress: [], canRunWithValidRecipient: true,
+    runRequest: { testPlanID: 42, browsersToTest: [Browser.CHROME],
+      completionNotification: { emailEnabled: true, recipientEmails: ['person@example.com'] } },
+    dialogIsOpenAfterRun: false,
   });
-  expect(dialog.opened()).toBe(false);
 });
 
 it('keeps the dialog open when the request fails', async () => {
@@ -37,6 +41,6 @@ it('keeps the dialog open when the request fails', async () => {
   dialog.open({ id: 42, label: 'Example' }, document.createElement('button'));
   dialog.toggleBrowser(Browser.EDGE);
   await dialog.run();
-  expect(dialog.opened()).toBe(true);
-  expect(dialog.error()).toContain('could not be started');
+  expect({ opened: dialog.opened(), error: dialog.error() })
+    .toMatchObject({ opened: true, error: expect.stringContaining('could not be started') });
 });

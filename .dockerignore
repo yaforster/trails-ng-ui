@@ -2,3 +2,15 @@ node_modules
 dist
 .angular
 .git
+
+# Private local configuration must not enter the Docker build context.
+/dev-config/trails.conf
+/trails-frontend.env
+/.env
+/.env.*
+/CONTINUITY.md
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks

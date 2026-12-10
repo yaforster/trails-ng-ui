@@ -12,10 +12,15 @@ afterEach(() => {
 it('switches the Clarity theme and restores the choice in a new session', () => {
   const theme = TestBed.inject(ThemeService);
   const document = TestBed.inject(DOCUMENT);
-  expect(theme.theme()).toBe('dark');
+  const initialTheme = theme.theme();
   theme.toggle();
-  expect(document.body.getAttribute('cds-theme')).toBe('light');
-  expect(document.documentElement.style.colorScheme).toBe('light');
+  const selectedTheme = theme.theme();
+  const clarityTheme = document.body.getAttribute('cds-theme');
+  const browserColorScheme = document.documentElement.style.colorScheme;
+  // A new TestBed instance models a fresh application session reading persisted theme state.
   TestBed.resetTestingModule();
-  expect(TestBed.inject(ThemeService).theme()).toBe('light');
+  const restoredTheme = TestBed.inject(ThemeService).theme();
+  expect({ initialTheme, selectedTheme, clarityTheme, browserColorScheme, restoredTheme })
+    .toEqual({ initialTheme: 'dark', selectedTheme: 'light', clarityTheme: 'light',
+      browserColorScheme: 'light', restoredTheme: 'light' });
 });

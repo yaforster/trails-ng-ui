@@ -1,0 +1,180 @@
+:host {
+  display: block;
+  min-height: 0;
+  overflow: auto;
+}
+
+.metrics-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: 0;
+}
+
+.metrics-heading {
+  margin: 0;
+}
+
+.metrics-heading h1 {
+  margin: 0;
+}
+
+.metrics-heading p {
+  margin: var(--space-xs) 0 0;
+  color: var(--cds-alias-typography-color-400);
+}
+
+.metrics-page > .clr-row {
+  margin: 0;
+  row-gap: var(--space-sm);
+}
+
+.metric-card,
+.content-grid .card {
+  height: 100%;
+  margin: 0;
+}
+
+.metric-card .card-block,
+.content-grid .card-block {
+  padding: var(--space-md);
+}
+
+.metric-label {
+  color: var(--cds-alias-typography-color-400);
+  font-size: var(--cds-alias-typography-secondary-font-size);
+}
+
+.metric-value {
+  margin-top: var(--space-xs);
+  font-size: var(--cds-alias-typography-title-font-size);
+  font-weight: 600;
+}
+
+.metric-value small {
+  font-size: var(--cds-alias-typography-secondary-font-size);
+  font-weight: 400;
+}
+
+.activity-calendar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-columns: minmax(6px, 1fr);
+  gap: var(--space-xs);
+  overflow-x: auto;
+}
+
+.activity-calendar span {
+  min-width: 6px;
+  aspect-ratio: 1;
+  border-radius: var(--cds-alias-object-border-radius-100);
+  background: var(--cds-alias-object-container-background);
+}
+
+.activity-none {
+  background: color-mix(in srgb, var(--line) 45%, var(--surface)) !important;
+}
+
+.activity-success,
+.activity-legend {
+  --activity-color: var(--cds-alias-status-success);
+}
+
+.activity-partial {
+  --activity-color: var(--cds-alias-status-warning);
+}
+
+.activity-failure {
+  --activity-color: var(--cds-alias-status-danger);
+}
+
+.activity-low {
+  background: color-mix(in srgb, var(--activity-color) 30%, var(--cds-alias-object-container-background)) !important;
+}
+
+.activity-medium {
+  background: color-mix(in srgb, var(--activity-color) 65%, var(--cds-alias-object-container-background)) !important;
+}
+
+.activity-high {
+  background: var(--activity-color) !important;
+}
+
+.activity-legend {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-top: var(--space-sm);
+  font-size: var(--cds-alias-typography-caption-font-size);
+}
+
+.activity-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--cds-alias-object-border-radius-100);
+}
+
+.result-mix {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.mix-row {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.mix-label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.timeline {
+  max-height: 34rem;
+  overflow: auto;
+}
+
+.timeline clr-timeline {
+  display: block;
+}
+
+.recent-run > div {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.recent-run span {
+  color: var(--cds-alias-typography-color-400);
+  font-size: var(--cds-alias-typography-secondary-font-size);
+}
+
+.recent-runs {
+  display: grid;
+}
+
+.recent-run {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--cds-alias-object-border-color);
+}
+
+.recent-run:last-child {
+  border-bottom: 0;
+}
+
+.recent-run strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-state,
+.loading-state {
+  color: var(--cds-alias-typography-color-400);
+}

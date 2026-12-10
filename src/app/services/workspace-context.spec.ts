@@ -8,9 +8,8 @@ it('publishes the selected application and stage as one context value', () => {
 
   context.select(7, 12);
 
-  expect(context.selection()).toEqual({ applicationId: 7, stageId: 12 });
-  expect(context.applicationId()).toBe(7);
-  expect(context.stageId()).toBe(12);
+  expect({ selection: context.selection(), applicationId: context.applicationId(), stageId: context.stageId() })
+    .toEqual({ selection: { applicationId: 7, stageId: 12 }, applicationId: 7, stageId: 12 });
 });
 
 it('clears the stage when the selected application changes', () => {

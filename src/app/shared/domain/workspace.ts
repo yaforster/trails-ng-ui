@@ -1,4 +1,3 @@
-export type Access = 'protected' | 'unrestricted' | 'blocked';
 export interface Plan { id: number; name: string; retired: boolean }
 export interface Result { id: number; plan: string; passed: boolean; timestamp: string }
 export interface GraphNode { id: number; name: string; kind: string; target: string }

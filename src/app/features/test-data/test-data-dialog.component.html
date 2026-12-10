@@ -1,0 +1,93 @@
+@if (opened()) {
+<clr-modal [clrModalOpen]="opened()" [clrModalClosable]="!saving()" (clrModalOpenChange)="!$event && close()">
+  <h3 class="modal-title">
+    @switch (mode()) {
+      @case ('create') { Create test data profile }
+      @case ('edit') { Edit test data profile }
+      @case ('retire') { Retire test data profile }
+      @case ('restore') { Restore test data profile }
+      @default { Test data profile }
+    }
+  </h3>
+  <div class="modal-body">
+    @if (loading()) { <p role="status">Loading test data profile…</p> }
+    @if (error()) {
+      <clr-alert clrAlertType="danger" [clrAlertClosable]="false">
+        <clr-alert-item><span class="alert-text">{{error()}}</span></clr-alert-item>
+      </clr-alert>
+    }
+    @if (!loading()) {
+      @if (mode() === 'edit' || mode() === 'create') {
+        <form clrForm id="test-data-profile-form" (ngSubmit)="submit()">
+          <clr-input-container>
+            <label>Label</label>
+            <input clrInput name="label" [(ngModel)]="label" required [disabled]="saving()" />
+            <clr-control-error>Enter a profile label.</clr-control-error>
+          </clr-input-container>
+          @for (entry of entries; track entry; let index = $index) {
+            <fieldset>
+              <legend>Entry {{index + 1}}</legend>
+              <clr-input-container>
+                <label>Key</label>
+                <input clrInput [name]="'key-' + index" [(ngModel)]="entry.key"
+                  [required]="!!entry.value" [disabled]="saving()" />
+                <clr-control-error>Every value needs a key.</clr-control-error>
+              </clr-input-container>
+              <clr-input-container>
+                <label>Value</label>
+                <input clrInput [name]="'value-' + index" [(ngModel)]="entry.value" [disabled]="saving()" />
+              </clr-input-container>
+              <button type="button" class="btn btn-link" [disabled]="saving()"
+                (click)="entries.splice(index, 1)">Remove entry {{index + 1}}</button>
+            </fieldset>
+          }
+          <button type="button" class="btn btn-outline" [disabled]="saving()"
+            (click)="entries.push({key: '', value: ''})">Add entry</button>
+        </form>
+      } @else if (profile(); as item) {
+        @if (mode() === 'detail') {
+          <p>{{item.label}} · #{{item.id}} @if (item.retired) { · Retired }</p>
+          @if (item.values.length) {
+            <clr-datagrid class="datagrid-compact">
+              <clr-dg-column>Key</clr-dg-column>
+              <clr-dg-column>Value</clr-dg-column>
+              <clr-dg-row *clrDgItems="let entry of item.values">
+                <clr-dg-cell>{{entry.key}}</clr-dg-cell>
+                <clr-dg-cell>{{entry.value}}</clr-dg-cell>
+              </clr-dg-row>
+              <clr-dg-placeholder>No values in this profile.</clr-dg-placeholder>
+            </clr-datagrid>
+          } @else { <p>No values in this profile.</p> }
+        } @else {
+          <p>{{mode() === 'retire' ? 'Retire' : 'Restore'}} “{{item.label}}”?</p>
+        }
+      }
+    }
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-outline" type="button" [disabled]="saving()" (click)="close()">
+      {{mode() === 'detail' ? 'Close' : 'Cancel'}}
+    </button>
+    @if (mode() === 'create' || mode() === 'edit') {
+      <button class="btn btn-primary" type="submit" form="test-data-profile-form" [disabled]="!canSubmit()">
+        {{saving() ? 'Saving…' : 'Save profile'}}
+      </button>
+    } @else if (profile(); as item) {
+      @if (mode() === 'detail') {
+        @if (!item.retired && item._links?.['update']?.href) {
+          <button class="btn btn-primary" type="button" (click)="edit(item)">Edit</button>
+        }
+        @if (!item.retired && lifecycle.available(item, 'retire')) {
+          <button class="btn btn-danger-outline" type="button" (click)="mode.set('retire')">Retire</button>
+        }
+        @if (item.retired && lifecycle.available(item, 'restore')) {
+          <button class="btn btn-outline" type="button" (click)="mode.set('restore')">Restore</button>
+        }
+      } @else {
+        <button class="btn" [class.btn-danger]="mode() === 'retire'" [class.btn-primary]="mode() === 'restore'"
+          type="button" [disabled]="saving()" (click)="submit()">{{mode() === 'retire' ? 'Retire' : 'Restore'}}</button>
+      }
+    }
+  </div>
+</clr-modal>
+}

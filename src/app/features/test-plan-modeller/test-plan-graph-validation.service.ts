@@ -14,7 +14,7 @@ export class TestPlanGraphValidationService {
   private readonly limits = signal<{ actions: number; paths: number; occurrences: number } | null>(null);
 
   async loadServerLimits(): Promise<void> {
-    const response = await this.api.request<Capability[]>({ path: capabilitiesEndpoint, anonymous: true });
+    const response = await this.api.request<Capability[]>({ path: capabilitiesEndpoint });
     const values = new Map(response.data.map(capability => [capability.name, Number(capability.value)]));
     const actions = values.get('TEST_PLAN_MAXIMUM_ACTIONS');
     const paths = values.get('TEST_PLAN_MAXIMUM_PATHS');

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { AuthSession } from './auth-session';
 import { LiveAdapter } from './live-adapter';
+import { ApiErrorRouter } from './global-exception-handler';
 import { serviceEndpoint, trustedServiceLink } from '../shared/util/service-endpoint';
 
 export type ProblemCategory = 'USER_INPUT' | 'ACCESS' | 'NOT_FOUND' | 'CONFLICT' | 'PROTOCOL' | 'SERVER';
@@ -64,7 +64,6 @@ export interface ServiceRequest {
   headers?: HeadersInit;
   signal?: AbortSignal;
   response?: PayloadType;
-  anonymous?: boolean;
   artifact?: boolean;
 }
 
@@ -84,7 +83,7 @@ function blobContentTypeAllowed(contentType: string | null, artifact: boolean): 
 @Injectable({providedIn: 'root'})
 export class ApiTransport {
   private readonly live = inject(LiveAdapter);
-  private readonly session = inject(AuthSession);
+  private readonly errors = inject(ApiErrorRouter);
 
   async request<T>(request: ServiceRequest): Promise<ApiResult<T>> {
     const response = await this.send(request);
@@ -112,8 +111,13 @@ export class ApiTransport {
   }
 
   private async send(request: ServiceRequest): Promise<Response> {
+    if (!await this.live.ensureAvailable()) {
+      const status = this.live.discoveryFailureStatus;
+      if (status !== undefined) await this.errors.handleBackendResponse(status, 'capabilities');
+      throw new ApiFailure('blocked');
+    }
     const service = this.live.configuration?.service;
-    if (!service || this.live.mode === 'blocked') throw new ApiFailure('blocked');
+    if (!service || !this.live.available) throw new ApiFailure('blocked');
     let url: string;
     try {
       if ((request.href === undefined) === (request.path === undefined)) throw Error();
@@ -121,11 +125,8 @@ export class ApiTransport {
         ? trustedServiceLink(service, serviceEndpoint(service, location.origin, request.path!))
         : trustedServiceLink(service, request.href);
     } catch { throw new ApiFailure('origin'); }
-    if (request.anonymous && request.path !== '/api/capabilities') throw new ApiFailure('blocked');
-    const authorization = request.anonymous ? undefined : await this.session.authorization();
     const headers = new Headers(request.headers);
     headers.delete('Authorization');
-    if (authorization) headers.set('Authorization', authorization);
     let response: Response;
     try {
       response = await fetch(url, {
@@ -136,7 +137,7 @@ export class ApiTransport {
     if (response.type === 'opaqueredirect' || response.status >= 300 && response.status < 400)
       throw new ApiFailure('redirect', response.status || undefined);
     if (!response.ok) {
-      if (response.status === 401) this.session.logout();
+      await this.errors.handleBackendResponse(response.status, 'resource');
       if (!response.headers.get('Content-Type')?.toLowerCase().startsWith('application/problem+json'))
         throw new ApiFailure('malformed', response.status);
       try { throw parseProblem(await response.json(), response.status); }

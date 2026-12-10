@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import type { Element, GetElementData } from '../generated/hateoas/types.gen';
+import type { Element, ElementDefinition, GetElementData } from '../generated/hateoas/types.gen';
 import { ApiTransport } from './api-transport';
 
 const elementEndpoint = '/api/applications/{applicationId}/stages/{stageId}/elements/{elementId}' satisfies GetElementData['url'];
@@ -13,6 +13,12 @@ export interface ElementDetailsData {
 @Injectable({ providedIn: 'root' })
 export class ElementDetailsService {
   private readonly api = inject(ApiTransport);
+
+  async update(element: Element, definition: ElementDefinition): Promise<void> {
+    const link = element._links?.['update'];
+    if (!link?.href || (link.method && link.method.toUpperCase() !== 'PUT')) throw new Error('Editing is unavailable.');
+    await this.api.request({href: link.href, method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(definition)});
+  }
 
   async load(applicationId: number, stageId: number, elementId: number,
              signal: AbortSignal): Promise<ElementDetailsData> {

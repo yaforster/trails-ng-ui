@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { IPoint } from '@foblex/2d';
-import type { ActionDetailsType, Element, TestDataSet, TestPlanDefinition } from '../../generated/hateoas/types.gen';
+import type { ActionDetailsType, Element, TestPlanDefinition } from '../../generated/hateoas/types.gen';
 import {
   actionTypes, createDefaultActionFormState, elementValueSources, valueComputationTypes,
   viewportDirections, viewportMovements, viewportUnits,
@@ -15,7 +15,6 @@ import {
 import { TestPlanGraphValidationService } from './test-plan-graph-validation.service';
 import { TestPlanModellerQueuedDefinitionStore } from './test-plan-modeller-queued-definition.store';
 import { TestPlanModellerFeedbackService } from './test-plan-modeller-feedback.service';
-import { TestPlanModellerWorkspace } from '../../services/test-plan-modeller';
 
 export type { ActionFormState, ElementFlowConnection, ElementFlowGroup, ElementFlowNode, ElementPaletteItem } from './test-plan-modeller-graph.models';
 
@@ -24,7 +23,6 @@ export class TestPlanModellerService {
   private readonly queuedDefinitions = inject(TestPlanModellerQueuedDefinitionStore);
   private readonly validation = inject(TestPlanGraphValidationService);
   private readonly feedback = inject(TestPlanModellerFeedbackService);
-  private readonly workspace = inject(TestPlanModellerWorkspace);
   readonly actionTypes = actionTypes;
   readonly valueComputationTypes = valueComputationTypes;
   readonly elementValueSources = elementValueSources;
@@ -34,18 +32,8 @@ export class TestPlanModellerService {
   readonly nodes = signal<ElementFlowNode[]>([]);
   readonly connections = signal<ElementFlowConnection[]>([]);
   readonly groups = signal<ElementFlowGroup[]>([]);
-  readonly elements = signal<Element[]>([]);
-  readonly testDataSets = signal<TestDataSet[]>([]);
-  readonly testDataError = signal<string | null>(null);
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  readonly catalogueError = signal('');
-  readonly error = this.feedback.error;
-  readonly message = this.feedback.message;
   private readonly planLabel = signal('Modelled test plan');
-  private workspaceRequest = 0;
   private canvasGeneration = 0;
-  private pendingSaves = 0;
   private nextNodeReferenceId = 1;
   private nextConnectionId = 1;
   private nextGroupId = 1;
@@ -61,57 +49,6 @@ export class TestPlanModellerService {
     return this.validation.validationError(this.testPlanDefinition().testSteps ?? []);
   });
   readonly canSaveTestPlanDefinition = computed(() => this.testPlanDefinitionValidationError() === null);
-
-  async loadWorkspace(applicationId: number | null, stageId: number | null, planId: number | null): Promise<void> {
-    const request = ++this.workspaceRequest;
-    this.resetWorkspace(applicationId, stageId);
-    if (!applicationId || !stageId) return;
-
-    this.loading.set(true);
-    void this.loadOptionalWorkspaceData(request);
-    const [elementResult, planResult] = await Promise.allSettled([
-      this.workspace.loadElements(applicationId, stageId),
-      planId ? this.workspace.loadDefinition(applicationId, stageId, planId) : Promise.resolve(null),
-    ] as const);
-    if (!this.isCurrentWorkspaceRequest(request)) return;
-
-    const elements = this.acceptElements(elementResult);
-    this.acceptPlan(planResult, request, planId, elements);
-    this.loading.set(false);
-  }
-
-  async createTestPlan(applicationId: number, stageId: number, label: string): Promise<boolean> {
-    const normalizedLabel = label.trim();
-    if (!applicationId || !stageId || !normalizedLabel || !this.canSaveTestPlanDefinition() || this.saving()) {
-      return false;
-    }
-
-    const request = this.workspaceRequest;
-    this.updatePlanLabel(normalizedLabel);
-    this.pendingSaves++;
-    this.saving.set(true);
-    this.clearFeedback();
-    try {
-      const savedPlan = await this.workspace.create(applicationId, stageId, this.testPlanDefinition());
-      if (this.isCurrentWorkspaceRequest(request)) {
-        this.showMessage(`Test plan “${savedPlan.label ?? normalizedLabel}” was created.`);
-      }
-      return true;
-    } catch (error) {
-      if (this.isCurrentWorkspaceRequest(request)) {
-        this.showError(error instanceof Error ? error.message : 'The test plan could not be saved.');
-      }
-      return false;
-    } finally {
-      this.pendingSaves--;
-      this.saving.set(this.pendingSaves > 0);
-    }
-  }
-
-  importDefinitionForCurrentWorkspace(definition: TestPlanDefinition): void {
-    this.importDefinition(definition, this.elements());
-    this.showMessage('Test plan definition imported.');
-  }
 
   clearFeedback(): void {
     this.feedback.clear();
@@ -262,63 +199,6 @@ export class TestPlanModellerService {
     return suffix > 0 ? connectorId.slice(0, suffix) : null;
   }
 
-  private resetWorkspace(applicationId: number | null, stageId: number | null): void {
-    this.reset();
-    this.elements.set([]);
-    this.testDataSets.set([]);
-    this.testDataError.set(null);
-    this.catalogueError.set('');
-    this.clearFeedback();
-    if (!applicationId || !stageId) this.loading.set(false);
-  }
-
-  private async loadOptionalWorkspaceData(request: number): Promise<void> {
-    const [testDataResult] = await Promise.allSettled([
-      this.workspace.loadTestDataSets(),
-      this.validation.loadServerLimits(),
-    ]);
-    if (!this.isCurrentWorkspaceRequest(request)) return;
-    this.acceptTestData(testDataResult);
-  }
-
-  private acceptPlan(
-    result: PromiseSettledResult<TestPlanDefinition | null>,
-    request: number,
-    planId: number | null,
-    elements: Element[],
-  ): void {
-    if (!planId || result.status === 'fulfilled' && result.value === null) return;
-    if (result.status === 'rejected') {
-      this.showError('The selected test plan could not be loaded.');
-      return;
-    }
-    const definition = result.value;
-    if (!this.isCurrentWorkspaceRequest(request) || !definition) return;
-    this.importDefinition(definition, elements);
-    this.showMessage(`Viewing “${definition.label ?? `test plan ${planId}`}”. Saving creates a new test plan.`);
-  }
-
-  private acceptElements(result: PromiseSettledResult<Element[]>): Element[] {
-    if (result.status === 'fulfilled') {
-      this.elements.set(result.value);
-      return result.value;
-    }
-    this.catalogueError.set(this.failureMessage(result.reason, 'The catalogue could not be loaded.'));
-    return [];
-  }
-
-  private acceptTestData(result: PromiseSettledResult<TestDataSet[]>): void {
-    if (result.status === 'fulfilled') {
-      this.testDataSets.set(result.value);
-      return;
-    }
-    this.testDataError.set('Shared test data could not be loaded.');
-  }
-
-  private failureMessage(reason: unknown, fallback: string): string {
-    return reason instanceof Error ? reason.message : fallback;
-  }
-
   private showMessage(message: string): void {
     this.feedback.showMessage(message);
   }
@@ -327,7 +207,4 @@ export class TestPlanModellerService {
     this.feedback.showError(message);
   }
 
-  private isCurrentWorkspaceRequest(request: number): boolean {
-    return request === this.workspaceRequest;
-  }
 }

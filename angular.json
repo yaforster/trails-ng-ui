@@ -23,7 +23,14 @@
           },
           "configurations": {
             "production": { "outputHashing": "all" },
-            "development": { "optimization": false, "sourceMap": true }
+            "development": {
+              "optimization": false,
+              "sourceMap": true,
+              "assets": [
+                { "glob": "**/*", "input": "public", "ignore": ["trails.conf"] },
+                { "glob": "trails.conf", "input": "dev-config" }
+              ]
+            }
           },
           "defaultConfiguration": "production"
         },

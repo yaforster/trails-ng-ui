@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { ApiTransport } from './api-transport';
 import { ExecutionEvents } from './execution-events';
 import { TestPlanExecution } from './test-plan-execution';
+import { WorkspaceContext } from './workspace-context';
 
 it.each([
   ['SUCCESS', 'Test run passed.', 'success'],
@@ -24,8 +25,15 @@ it.each([
   ] });
   const service = TestBed.inject(TestPlanExecution);
   await service.start({ testPlanID: 1 });
-  await vi.waitFor(() => expect(service.notices()).toEqual([{ id, message, kind }]));
-  expect(request).toHaveBeenLastCalledWith({ href: 'https://example.test/result' });
+  await vi.waitFor(() => {
+    if (service.notices()[0]?.message !== message) {
+      throw new Error('The terminal execution notice has not arrived yet.');
+    }
+  });
+  const notice = service.notices()[0];
+  const resultRequest = request.mock.calls.at(-1)?.[0];
+  expect({ notice, resultRequest }).toEqual({ notice: { id, message, kind },
+    resultRequest: { href: 'https://example.test/result', signal: expect.any(AbortSignal) } });
 });
 
 it('reports technical failure from the terminal event', async () => {
@@ -41,4 +49,136 @@ it('reports technical failure from the terminal event', async () => {
   const service = TestBed.inject(TestPlanExecution);
   await service.start({ testPlanID: 1 });
   await vi.waitFor(() => expect(service.notices()[0].kind).toBe('danger'));
+});
+
+it('provides a scoped result link from the persisted result after completion', async () => {
+  const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
+    executionId: 'execution', _links: {events: {href: '/events'}},
+  }}).mockResolvedValueOnce({data: {id: 42, applicationId: 7, stageId: 9, indicator: 'SUCCESS'}});
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow: async function* () {
+      yield {kind: 'completed', result: '/result'};
+    }}},
+  ]});
+  const execution = TestBed.inject(TestPlanExecution);
+  await execution.start({testPlanID: 1});
+  await vi.waitFor(() => expect(execution.notices()[0].resultRoute).toEqual(['/test-results', 7, 9, 42]));
+});
+
+it('offers the persisted result after a technical failure', async () => {
+  const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
+    executionId: 'execution', _links: {events: {href: '/events'}},
+  }}).mockResolvedValueOnce({data: {id: 42, applicationId: 7, stageId: 9, indicator: 'FAILURE'}});
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow: async function* () {
+      yield {kind: 'failed', result: '/result'};
+    }}},
+  ]});
+  const execution = TestBed.inject(TestPlanExecution);
+  await execution.start({testPlanID: 1});
+  await vi.waitFor(() => expect(execution.notices()[0]).toMatchObject({kind: 'danger',
+    resultRoute: ['/test-results', 7, 9, 42]}));
+});
+
+it('keeps the technical failure message if its persisted result cannot be loaded', async () => {
+  const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
+    executionId: 'execution', _links: {events: {href: '/events'}},
+  }}).mockRejectedValueOnce(Error('unavailable'));
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow: async function* () {
+      yield {kind: 'failed', result: '/result'};
+    }}},
+  ]});
+  const execution = TestBed.inject(TestPlanExecution);
+  await execution.start({testPlanID: 1});
+  await vi.waitFor(() => expect(execution.notices()[0]).toMatchObject({kind: 'danger',
+    message: 'Test execution failed due to a technical error.'}));
+});
+
+it('uses the original context and event ID when the completion has no result link', async () => {
+  let accept!: (value: unknown) => void;
+  const pending = new Promise(resolve => { accept = resolve; });
+  const request = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce({data: {indicator: 'FAILURE'}});
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow: async function* () {
+      yield {kind: 'completed', testRunId: 42};
+    }}},
+  ]});
+  const context = TestBed.inject(WorkspaceContext);
+  context.select(7, 9);
+  const execution = TestBed.inject(TestPlanExecution);
+  const started = execution.start({testPlanID: 1});
+  context.select(2, 3);
+  accept({status: 202, data: {executionId: 'execution', _links: {events: {href: '/events'}}}});
+  await started;
+  await vi.waitFor(() => {
+    if (!execution.notices()[0]?.resultRoute) {
+      throw new Error('The persisted result has not produced a notice yet.');
+    }
+  });
+  const notice = execution.notices()[0];
+  const resultRequest = request.mock.calls.at(-1)?.[0];
+  expect({ notice, resultRequest }).toMatchObject({ notice: {kind: 'danger',
+    resultRoute: ['/test-results', 7, 9, 42]},
+    resultRequest: {path: '/api/testruns/7/9/42', signal: expect.any(AbortSignal)} });
+});
+
+it('keeps a result link when the completed run cannot be fetched', async () => {
+  const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
+    executionId: 'execution', _links: {events: {href: '/events'}},
+  }}).mockRejectedValueOnce(Error('unavailable'));
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow: async function* () { yield {kind: 'completed', testRunId: 42}; }}},
+  ]});
+  TestBed.inject(WorkspaceContext).select(7, 9);
+  const execution = TestBed.inject(TestPlanExecution);
+  await execution.start({testPlanID: 1});
+  await vi.waitFor(() => expect(execution.notices()[0]).toMatchObject({kind: 'warning',
+    resultRoute: ['/test-results', 7, 9, 42]}));
+});
+
+it('does not resume monitoring when an acceptance arrives after session cleanup', async () => {
+  let accept!: (value: unknown) => void;
+  const pending = new Promise(resolve => { accept = resolve; });
+  const follow = vi.fn();
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request: vi.fn().mockReturnValue(pending)}},
+    {provide: ExecutionEvents, useValue: {follow}},
+  ]});
+  const execution = TestBed.inject(TestPlanExecution);
+  const started = execution.start({testPlanID: 1});
+  execution.clear();
+  accept({status: 202, data: {executionId: 'old', _links: {events: {href: '/events'}}}});
+  await started;
+  expect({ followCount: follow.mock.calls.length, notices: execution.notices() })
+    .toEqual({ followCount: 0, notices: [] });
+});
+
+it('aborts monitoring and suppresses a late result after session cleanup', async () => {
+  let finish!: (value: unknown) => void;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
+    executionId: 'old', _links: {events: {href: '/events'}},
+  }}).mockReturnValueOnce(pending);
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow: async function* () { yield {kind: 'completed', result: '/result'}; }}},
+  ]});
+  const execution = TestBed.inject(TestPlanExecution);
+  await execution.start({testPlanID: 1});
+  await vi.waitFor(() => {
+    if (request.mock.calls.length < 2) {
+      throw new Error('The result request has not started yet.');
+    }
+  });
+  const signal = request.mock.calls[1][0].signal as AbortSignal;
+  execution.clear();
+  finish({data: {indicator: 'SUCCESS'}});
+  await Promise.resolve();
+  expect({ signalAborted: signal.aborted, notices: execution.notices() }).toEqual({ signalAborted: true, notices: [] });
 });

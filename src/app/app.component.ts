@@ -4,14 +4,17 @@ import { ClarityIcons, ClrIcon, moonIcon, sunIcon } from '@clr/angular/icon';
 import { LucideClipboardCheck, LucideDatabaseSearch, LucideDiagramFlowHorizontal } from '@lucide/angular';
 import { ThemeService } from './services/theme';
 import { WorkspaceContext } from './services/workspace-context';
+import { ExecutionNotifications } from './view/execution-notifications';
+import { UserProfileComponent } from './view/user-profile';
 
 ClarityIcons.addIcons(sunIcon, moonIcon);
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClrIcon, LucideClipboardCheck, LucideDatabaseSearch, LucideDiagramFlowHorizontal],
+  imports: [ExecutionNotifications, UserProfileComponent, RouterOutlet, RouterLink, RouterLinkActive, ClrIcon, LucideClipboardCheck, LucideDatabaseSearch, LucideDiagramFlowHorizontal],
   template: `
     <div class="main-container">
+      <app-execution-notifications />
       <header class="header header-6">
         <div class="branding"><span class="title">Trails</span></div>
         <nav class="header-nav" aria-label="Main navigation">
@@ -29,6 +32,7 @@ ClarityIcons.addIcons(sunIcon, moonIcon);
           </a>
         </nav>
         <div class="header-actions">
+          <app-user-profile />
           <button type="button" class="nav-link theme-toggle" (click)="theme.toggle()"
             [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
             [attr.title]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">

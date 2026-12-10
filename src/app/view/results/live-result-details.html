@@ -5,12 +5,13 @@
       <a [routerLink]="['/test-results/applications', application, 'stages', stage]">Back to test results</a>
     </div>
     <button type="button" class="btn clr-col-auto" [disabled]="loading()" (click)="load()">Reload</button>
+    <button type="button" class="btn clr-col-auto" [disabled]="loading() || !details() || downloading()" (click)="downloadFiles()">{{downloading() ? 'Preparing files…' : 'Download files'}}</button>
   </div>
   <div class="details-content card">
     <div class="card-block details-card-block">
     @if (loading()) { <p role="status">Loading test result…</p> }
-    @if (error() || printError()) {
-      <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{error() || printError()}}</span></clr-alert-item></clr-alert>
+    @if (error() || printError() || downloadError()) {
+      <clr-alert clrAlertType="danger" [clrAlertLightweight]="true"><clr-alert-item><span class="alert-text">{{error() || printError() || downloadError()}}</span></clr-alert-item></clr-alert>
     }
     @if (details(); as detail) {
       <div class="print-heading">
@@ -37,6 +38,7 @@
               <clr-icon [shape]="outcomeIcon(setOutcome(set.paths))" aria-hidden="true" />
               {{setOutcome(set.paths)}}
             </span>
+            <small class="set-duration">Total run time: {{runtimeLabel(set.data.totalRunTime)}}</small>
           </h3>
           @if (set.data._links?.['print']?.href; as href) {
             <button type="button" class="btn btn-sm" [disabled]="printing()" (click)="print(href, 'test-set-' + set.data.id)">

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import type {
-  Application, Deployment, Element, PersistedTestRunResult, Stage, TestDataSet, TestPlan,
+  Application, Deployment, Element, Links, PersistedTestRunResult, Stage, TestDataSet, TestPlan,
 } from '../generated/hateoas/types.gen';
 import type {
   ListApplicationsData, ListDeploymentsData, ListElementsData, ListStagesData,
@@ -11,6 +11,12 @@ import { ApiTransport } from './api-transport';
 interface Page<T> {
   items?: T[];
   totalPages?: number;
+  _links?: Links;
+}
+
+export interface CataloguePage<T> {
+  records: T[];
+  creationHref: string | null;
 }
 
 const PAGE_SIZE = 100;
@@ -49,35 +55,59 @@ function resourceId(id: number): string {
 export class DataManagement {
   private readonly api = inject(ApiTransport);
 
+  async applicationCatalogue(): Promise<CataloguePage<Application>> {
+    return this.catalogue(endpoints.applications, true);
+  }
+
   applications(): Promise<Application[]> {
-    return this.pages(endpoints.applications);
+    return this.applicationCatalogue().then(catalogue => catalogue.records);
+  }
+
+  async stageCatalogue(applicationId: number): Promise<CataloguePage<Stage>> {
+    return this.catalogue(bindApplicationEndpoint(endpoints.stages, applicationId), true);
   }
 
   stages(applicationId: number): Promise<Stage[]> {
-    return this.pages(bindApplicationEndpoint(endpoints.stages, applicationId));
+    return this.stageCatalogue(applicationId).then(catalogue => catalogue.records);
+  }
+
+  async elementCatalogue(applicationId: number, stageId: number): Promise<CataloguePage<Element>> {
+    return this.catalogue(bindStageEndpoint(endpoints.elements, applicationId, stageId), true);
   }
 
   elements(applicationId: number, stageId: number): Promise<Element[]> {
-    return this.pages(bindStageEndpoint(endpoints.elements, applicationId, stageId), true);
+    return this.elementCatalogue(applicationId, stageId).then(catalogue => catalogue.records);
+  }
+
+  async testPlanCatalogue(applicationId: number, stageId: number): Promise<CataloguePage<TestPlan>> {
+    return this.catalogue(bindStageEndpoint(endpoints.plans, applicationId, stageId), true);
   }
 
   plans(applicationId: number, stageId: number): Promise<TestPlan[]> {
-    return this.pages(bindStageEndpoint(endpoints.plans, applicationId, stageId), true);
+    return this.testPlanCatalogue(applicationId, stageId).then(catalogue => catalogue.records);
   }
 
-  deployments(applicationId: number, stageId: number): Promise<Deployment[]> {
-    return this.pages(bindStageEndpoint(endpoints.deployments, applicationId, stageId));
+  deployments(applicationId: number, stageId: number): Promise<CataloguePage<Deployment>> {
+    return this.catalogue(bindStageEndpoint(endpoints.deployments, applicationId, stageId));
+  }
+
+  async testDataCatalogue(): Promise<CataloguePage<TestDataSet>> {
+    return this.catalogue(endpoints.testData, true);
   }
 
   testData(): Promise<TestDataSet[]> {
-    return this.pages(endpoints.testData, true);
+    return this.testDataCatalogue().then(catalogue => catalogue.records);
   }
 
   testRuns(applicationId: number, stageId: number): Promise<PersistedTestRunResult[]> {
     return this.pages(bindStageEndpoint(endpoints.testRuns, applicationId, stageId));
   }
 
-  private async pages<T>(resource: string, includeRetired = false): Promise<T[]> {
+  private async pages<T>(
+    resource: string,
+    includeRetired = false,
+    firstPageLoaded: (page: Page<T>) => void = () => undefined,
+  ): Promise<T[]> {
     const records: T[] = [];
     for (let page = 0; ; page++) {
       const response = await this.api.request<Page<T>>({
@@ -89,9 +119,26 @@ export class DataManagement {
           totalPages === 0 && pageData.items.length > 0 || totalPages! > 0 && page >= totalPages!) {
         throw new Error('The server returned an invalid catalogue page.');
       }
+      if (page === 0) firstPageLoaded(pageData);
       records.push(...pageData.items);
       if (totalPages === 0 || page + 1 >= totalPages!) return records;
     }
+  }
+
+  private async catalogue<T>(resource: string, includeRetired = false): Promise<CataloguePage<T>> {
+    let creationHref: string | null = null;
+    const records = await this.pages<T>(resource, includeRetired, page => {
+      creationHref = this.advertisedCreationHref(page._links);
+    });
+    return {records, creationHref};
+  }
+
+  private advertisedCreationHref(links: Links | undefined): string | null {
+    const creation = links?.['create'];
+    const compatibleMethod = !creation?.method || creation.method.toUpperCase() === 'PUT';
+    return compatibleMethod && creation?.href?.trim()
+      ? creation.href
+      : null;
   }
 
   private pagePath(resource: string, page: number, includeRetired: boolean): string {

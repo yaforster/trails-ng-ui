@@ -80,6 +80,7 @@ components:
 
     TestExecutionCompletedEvent:
       type: object
+      required: [executionId, status, outcome, testRunId]
       properties:
         executionId:
           type: string
@@ -88,6 +89,9 @@ components:
           type: string
           enum:
             - COMPLETED
+        outcome:
+          type: string
+          enum: [TEST_COMPLETED]
         message:
           type: string
         testRunId:
@@ -100,6 +104,7 @@ components:
 
     TestExecutionFailedEvent:
       type: object
+      required: [executionId, status, outcome, error]
       properties:
         executionId:
           type: string
@@ -108,6 +113,9 @@ components:
           type: string
           enum:
             - FAILED
+        outcome:
+          type: string
+          enum: [TECHNICAL_FAILURE]
         message:
           type: string
         error:
@@ -119,12 +127,12 @@ components:
 
     Error:
       type: object
+      required: [code, message]
       properties:
+        code:
+          type: string
+          enum: [TECHNICAL_FAILURE]
         message:
-          type: string
-        stacktrace:
-          type: string
-        problematicElement:
           type: string
 
     Link:

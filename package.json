@@ -6,6 +6,7 @@
   "scripts": {
     "generate:api": "node scripts/generate-api.mjs",
     "compare:api": "node scripts/compare-api.mjs",
+    "check:operations": "node scripts/check-operations.mjs",
     "prebuild": "npm run generate:api",
     "build": "ng build",
     "start": "ng serve",

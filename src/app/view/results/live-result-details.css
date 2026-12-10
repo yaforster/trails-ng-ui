@@ -11,6 +11,7 @@
 .result-section.set-failure { border-inline-start: 3px solid var(--cds-alias-status-danger); }
 .result-section.set-warning { border-inline-start: 3px solid var(--cds-alias-status-warning); }
 .result-section h3 { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); margin: 0; }
+.set-duration { margin-inline-start: auto; color: var(--cds-alias-typography-color-400); font-size: var(--cds-alias-typography-secondary-font-size); font-weight: 400; white-space: nowrap; }
 .browser-icon { width: 20px; height: 20px; object-fit: contain; flex: none; }
 .set-outcome { display: inline-flex; align-items: center; gap: var(--space-xs); }
 .summary-success { color: var(--cds-alias-status-success); }

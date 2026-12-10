@@ -3,6 +3,7 @@
 Use Node 24 and the locked npm dependencies. From this directory:
 
 ```sh
+cp dev-config/trails.conf.example dev-config/trails.conf
 npm ci
 npm run start
 ```
@@ -13,11 +14,23 @@ The preview URLs under `/preview/` use local fixtures only. They are not authent
 
 ## Live service discovery
 
-**Check live service access** opens `/live`. This route reads `trails.conf` and anonymously requests capabilities. No credential provider or bearer is involved. An explicit SDK `AUTHENTICATION_REQUIRED` value of `"false"` opens the unrestricted live landing; `"true"` shows the protected login. Any other response, invalid configuration or failed discovery blocks live access. Neither result enables preview fixtures in live mode.
+Before opening a workspace route, the client reads `trails.conf` and anonymously requests capabilities to confirm that the configured service is reachable and returns valid metadata. The `AUTHENTICATION_REQUIRED` capability is deliberately ignored; the current frontend targets the unprotected service and has no sign-in flow. Invalid configuration, missing metadata or failed discovery opens the service error page.
 
-Set a single public entry in `public/trails.conf` for development, e.g. `TRAILS_SERVICE_LOCATION=/tenant/api`. Use a same-origin absolute path or an HTTP(S) service URL; trailing slashes and the optional `/api` suffix are supported. Cross-origin services must permit browser CORS. Never supply credentials, query parameters or secrets. The default empty entry intentionally disables live discovery.
+The development server reads `dev-config/trails.conf`. After copying the template above, set `TRAILS_SERVICE_LOCATION` in that ignored local file to a same-origin absolute path or HTTP(S) service URL. The file is also excluded from the Docker build context. Production builds otherwise use `public/trails.conf`, whose empty default intentionally disables live discovery. Cross-origin services must permit browser CORS. Never put credentials, query parameters or secrets in these files; the browser must be able to read the service location.
 
-For a build-time default supply `TRAILS_SERVICE_LOCATION` in the build environment (Docker: build argument of the same name). After `npm run build`, replace only `dist/trails-frontend-clarity/browser/trails.conf` beside `index.html`, or mount a replacement at `/usr/share/nginx/html/trails.conf` in the image. No rebuild or JS config generation is needed. Configure static hosting with SPA fallback for routes and no caching for the config.
+For a local production build, create the ignored build environment file from its empty template:
+
+```sh
+cp trails-frontend.env.template trails-frontend.env
+```
+
+Set `TRAILS_SERVICE_LOCATION` there; `npm run build` reads it during `postbuild` and writes it to `dist/trails-frontend-clarity/browser/trails.conf`. A value already set in the process environment takes precedence. For Docker, set/export the variable in the calling shell and pass it as a build argument; the ignored file is excluded from the build context:
+
+```sh
+docker build --build-arg TRAILS_SERVICE_LOCATION -t trails-frontend-clarity .
+```
+
+You can also replace the generated `trails.conf` beside `index.html` or mount one at `/usr/share/nginx/html/trails.conf`. Configure static hosting with SPA fallback for routes and no caching for the config.
 
 ## Verification
 
@@ -37,4 +50,4 @@ node scripts/check-desktop.mjs "<browser executable>" "<dev server origin>" "<ex
 node scripts/check-config.mjs "<browser executable>" "<existing temporary directory>"
 ```
 
-The first driver saves six screenshots and the observed request list. The second serves the same built assets with replacement configuration and checks the discovered URLs, credentials omission and live access states. Neither contacts a Trails backend.
+The desktop driver captures the live navigation shell and checks that no login UI or identity-provider request is present. The configuration driver serves the built assets with replacement service URLs, checks that different authentication metadata values do not change navigation, and verifies that discovery omits cookies and authorization headers. Neither contacts a Trails backend.

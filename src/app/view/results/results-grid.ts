@@ -22,8 +22,8 @@ import type { CatalogueRow } from '../../services/catalogue-workspace';
         <clr-dg-column [clrDgField]="'label'">Label</clr-dg-column>
         <clr-dg-column [clrDgField]="'indicator'">Result</clr-dg-column>
         <clr-dg-column [clrDgField]="'timestamp'">Timestamp</clr-dg-column>
-        <clr-dg-column>Application</clr-dg-column>
-        <clr-dg-column>Stage</clr-dg-column>
+        <clr-dg-column [clrDgField]="'applicationId'">Application</clr-dg-column>
+        <clr-dg-column [clrDgField]="'stageId'">Stage</clr-dg-column>
         <clr-dg-column>Actions</clr-dg-column>
         <clr-dg-placeholder>No test results found.</clr-dg-placeholder>
         <clr-dg-row *clrDgItems="let result of rows()">

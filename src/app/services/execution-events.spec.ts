@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ExecutionEvents } from './execution-events';
-import { AuthSession } from './auth-session';
 import { LiveAdapter } from './live-adapter';
 import { ApiErrorRouter } from './global-exception-handler';
 
@@ -14,18 +13,16 @@ const stream = (text:string) => new Response(new ReadableStream<Uint8Array>({
 const chunkedStream = (parts: Uint8Array[]) => new Response(new ReadableStream<Uint8Array>({
   start(controller) { for (const part of parts) controller.enqueue(part); controller.close(); },
 }),{headers:{'Content-Type':'text/event-stream'}});
-const setup = (mode:'protected'|'unrestricted' = 'protected') => {
+const setup = () => {
   TestBed.configureTestingModule({providers:[
-    {provide:LiveAdapter,useValue:{mode,configuration:{service:'https://service.example/tenant'}}},
-    {provide:AuthSession,useValue:{authorization:vi.fn().mockResolvedValue(
-      mode === 'protected'?'Bearer private-token':undefined),logout:vi.fn()}},
-    {provide:ApiErrorRouter,useValue:{handle:vi.fn().mockResolvedValue(undefined)}},
+    {provide:LiveAdapter,useValue:{available:true,configuration:{service:'https://service.example/tenant'},ensureAvailable:async()=>true}},
+    {provide:ApiErrorRouter,useValue:{handleBackendResponse:vi.fn().mockResolvedValue(undefined)}},
   ]});
   return TestBed.inject(ExecutionEvents);
 };
 afterEach(() => { vi.unstubAllGlobals(); TestBed.resetTestingModule(); });
 
-it('keeps failed assertions as completed results and correlates the lifecycle', async () => {
+it('emits a completed lifecycle when assertions fail but execution completes', async () => {
   const send = vi.fn().mockResolvedValue(stream(
     event('test.started',{executionId:id,status:'RUNNING'})+
     event('test.completed',{executionId:id,status:'COMPLETED',outcome:'TEST_COMPLETED',
@@ -34,11 +31,13 @@ it('keeps failed assertions as completed results and correlates the lifecycle', 
   const events = setup();
   const received = [];
   for await (const item of events.follow(id,href,new AbortController().signal)) received.push(item);
-  expect(received).toEqual([{kind:'started',executionId:id},
-    {kind:'completed',executionId:id,outcome:'TEST_COMPLETED',testRunId:42}]);
-  expect(send).toHaveBeenCalledOnce();
-  expect(send.mock.calls[0][1]).toMatchObject({redirect:'manual',credentials:'omit'});
-  expect(new Headers(send.mock.calls[0][1].headers).get('Authorization')).toBe('Bearer private-token');
+  const requestOptions = send.mock.calls[0][1] as RequestInit;
+  const requestHeaders = new Headers(requestOptions.headers);
+  expect({ received, sendCount: send.mock.calls.length, redirect: requestOptions.redirect,
+    credentials: requestOptions.credentials, authorization: requestHeaders.get('Authorization') })
+    .toEqual({ received: [{kind:'started',executionId:id},
+      {kind:'completed',executionId:id,outcome:'TEST_COMPLETED',testRunId:42}],
+    sendCount: 1, redirect: 'manual', credentials: 'omit', authorization: null });
 });
 
 it('sanitizes technical event internals and does not invent a persisted link', async () => {
@@ -46,7 +45,7 @@ it('sanitizes technical event internals and does not invent a persisted link', a
     error:{code:'TECHNICAL_FAILURE',message:'private exception',stacktrace:'private trace',
       problematicElement:'secret-bearing value'}};
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue(stream(event('test.failed',malicious))));
-  const events = setup('unrestricted');
+  const events = setup();
   const received = [];
   for await (const item of events.follow(id,href,new AbortController().signal)) received.push(item);
   expect(received).toEqual([{kind:'failed',executionId:id,outcome:'TECHNICAL_FAILURE',
@@ -76,26 +75,37 @@ it('rejects a persisted result link pointing at another origin', async () => {
   }).rejects.toMatchObject({kind:'origin'});
 });
 
-it('rejects a redirect before streaming and never follows its Location', async () => {
+it('rejects a redirect before streaming without following its Location', async () => {
   const send = vi.fn().mockResolvedValue(new Response(null,{status:302,
     headers:{Location:'https://attacker.example/steal'}}));
   vi.stubGlobal('fetch',send);
   const events = setup();
-  await expect(async () => {
-    for await (const item of events.follow(id,href,new AbortController().signal)) { throw Error(`Unexpected ${item.kind}`); }
-  }).rejects.toMatchObject({kind:'redirect',status:302});
-  expect(send).toHaveBeenCalledTimes(1);
+  let failure: { kind?: string; status?: number } = {};
+  try {
+    for await (const item of events.follow(id,href,new AbortController().signal)) {
+      throw Error(`Unexpected ${item.kind}`);
+    }
+  } catch (error) {
+    failure = error as { kind: string; status: number };
+  }
+  expect({ kind: failure.kind, status: failure.status, sendCount: send.mock.calls.length })
+    .toEqual({ kind: 'redirect', status: 302, sendCount: 1 });
 });
 
-it('rejects an off-service stream link before credentials are requested', async () => {
+it('rejects an off-service stream link before requesting credentials', async () => {
   const send = vi.fn();
   vi.stubGlobal('fetch',send);
   const events = setup();
-  await expect(async () => {
+  let failure: { kind?: string } = {};
+  try {
     for await (const item of events.follow(id,'https://attacker.example/stream',
-      new AbortController().signal)) { throw Error(`Unexpected ${item.kind}`); }
-  }).rejects.toMatchObject({kind:'origin'});
-  expect(send).not.toHaveBeenCalled();
+      new AbortController().signal)) {
+      throw Error(`Unexpected ${item.kind}`);
+    }
+  } catch (error) {
+    failure = error as { kind: string };
+  }
+  expect({ kind: failure.kind, sendCount: send.mock.calls.length }).toEqual({ kind: 'origin', sendCount: 0 });
 });
 
 it('reconnects a prematurely closed stream and suppresses duplicate started events', async () => {
@@ -107,8 +117,8 @@ it('reconnects a prematurely closed stream and suppresses duplicate started even
   const events = setup();
   const received = [];
   for await (const item of events.follow(id,href,new AbortController().signal)) received.push(item);
-  expect(received.map(item => item.kind)).toEqual(['started','failed']);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect({ eventKinds: received.map(item => item.kind), connectionCount: send.mock.calls.length })
+    .toEqual({ eventKinds: ['started','failed'], connectionCount: 2 });
 });
 
 it('terminates cleanly when cancelled without reconnecting', async () => {
@@ -119,8 +129,7 @@ it('terminates cleanly when cancelled without reconnecting', async () => {
   controller.abort();
   const received = [];
   for await (const item of events.follow(id,href,controller.signal)) received.push(item);
-  expect(received).toEqual([]);
-  expect(send).not.toHaveBeenCalled();
+  expect({ received, connectionCount: send.mock.calls.length }).toEqual({ received: [], connectionCount: 0 });
 });
 
 it('does not complete a frame when a CRLF in the middle of data splits across reads',async () => {
@@ -135,8 +144,9 @@ it('does not complete a frame when a CRLF in the middle of data splits across re
   vi.stubGlobal('fetch',send);
   const received = [];
   for await (const item of setup().follow(id,href,new AbortController().signal)) received.push(item);
-  expect(received).toEqual([{kind:'completed',executionId:id,outcome:'TEST_COMPLETED',testRunId:42}]);
-  expect(send).toHaveBeenCalledTimes(1);
+  expect({ received, connectionCount: send.mock.calls.length }).toEqual({
+    received: [{kind:'completed',executionId:id,outcome:'TEST_COMPLETED',testRunId:42}], connectionCount: 1,
+  });
 });
 
 it('decodes UTF-8 codepoints split across byte chunks without losing frame boundaries',async () => {
@@ -150,7 +160,7 @@ it('decodes UTF-8 codepoints split across byte chunks without losing frame bound
     bytes.slice(0,split),bytes.slice(split,split + 1),bytes.slice(split + 1),
   ])));
   const received = [];
-  for await (const item of setup('unrestricted').follow(id,href,new AbortController().signal))
+  for await (const item of setup().follow(id,href,new AbortController().signal))
     received.push(item.kind);
   expect(received).toEqual(['started','completed']);
 });

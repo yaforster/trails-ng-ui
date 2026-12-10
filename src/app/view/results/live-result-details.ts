@@ -7,6 +7,7 @@ import { ClrIfOpen } from '@clr/angular/popover/common';
 import { ClrAlertModule } from '@clr/angular';
 import { checkCircleIcon, ClarityIcons, ClrIcon, eyeIcon, helpInfoIcon, printerIcon, timesCircleIcon, warningStandardIcon } from '@clr/angular/icon';
 import { ResultDetailsService, type ResultAction, type ResultDetails, type ResultPath } from '../../services/result-details';
+import { ResultFiles } from '../../services/result-files';
 import { pathOutcome, testSetOutcome } from '../../shared/domain/result-outcome';
 
 @Component({
@@ -18,6 +19,7 @@ export class LiveResultDetails implements OnDestroy {
   readonly vertical = ClrTimelineLayout.VERTICAL;
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(ResultDetailsService);
+  private readonly files = inject(ResultFiles);
   private urls: string[] = [];
   private sequence = 0;
   readonly details = signal<ResultDetails | null>(null);
@@ -26,11 +28,27 @@ export class LiveResultDetails implements OnDestroy {
   readonly error = signal('');
   readonly printing = signal<string | null>(null);
   readonly printError = signal('');
+  readonly downloading = signal(false);
+  readonly downloadError = signal('');
   readonly application = Number(this.route.snapshot.paramMap.get('applicationId'));
   readonly stage = Number(this.route.snapshot.paramMap.get('stageId'));
   readonly runId = Number(this.route.snapshot.paramMap.get('testRunId'));
 
   constructor() { ClarityIcons.addIcons(eyeIcon, printerIcon, checkCircleIcon, timesCircleIcon, warningStandardIcon, helpInfoIcon); void this.load(); }
+
+  async downloadFiles(): Promise<void> {
+    const details = this.details();
+    if (!details || this.downloading()) return;
+    this.downloading.set(true); this.downloadError.set('');
+    try {
+      const archive = await this.files.archive(details, this.application, this.stage, this.runId);
+      const url = URL.createObjectURL(archive);
+      const link = document.createElement('a'); link.href = url; link.download = `test-run-${this.runId}-files.zip`; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      this.downloadError.set(error instanceof Error && error.message === 'This test run has no saved files.' ? error.message : 'Saved files could not be downloaded. Please try again.');
+    } finally { this.downloading.set(false); }
+  }
 
   async print(href: string, name: string): Promise<void> {
     if (this.printing()) return;
@@ -93,6 +111,12 @@ export class LiveResultDetails implements OnDestroy {
 
   setOutcome(paths: ResultPath[]): string {
     return testSetOutcome(paths);
+  }
+
+  runtimeLabel(totalRunTime: number | undefined): string {
+    if (totalRunTime === undefined) return '—';
+    if (totalRunTime < 1000) return `${totalRunTime} ms`;
+    return `${(totalRunTime / 1000).toFixed(2)} s`;
   }
 
   outcomeIcon(outcome: string): string {

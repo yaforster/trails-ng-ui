@@ -4,6 +4,7 @@ import { ClrAlertModule } from '@clr/angular';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TestPlanModellerService, type ElementPaletteItem } from '../../features/test-plan-modeller/test-plan-modeller.service';
+import { TestPlanModellerSession } from '../../features/test-plan-modeller/test-plan-modeller-session.service';
 import { utilityPaletteItems } from '../../features/test-plan-modeller/test-plan-modeller-palette';
 import { TestPlanModellerCanvasComponent } from '../../features/test-plan-modeller/test-plan-modeller-canvas.component';
 import { TestPlanModellerPaletteSidebarComponent } from '../../features/test-plan-modeller/test-plan-modeller-palette-sidebar.component';
@@ -34,13 +35,14 @@ export class LiveModeller {
   private loadedKey = '';
 
   protected readonly graph = inject(TestPlanModellerService);
+  protected readonly session = inject(TestPlanModellerSession);
   protected readonly utilityPaletteItems = utilityPaletteItems;
-  protected readonly elements = this.graph.elements;
-  protected readonly testDataSets = this.graph.testDataSets;
-  protected readonly loading = this.graph.loading;
-  protected readonly error = this.graph.error;
-  protected readonly message = this.graph.message;
-  protected readonly saving = this.graph.saving;
+  protected readonly elements = this.session.elements;
+  protected readonly testDataSets = this.session.testDataSets;
+  protected readonly loading = this.session.loading;
+  protected readonly error = this.session.error;
+  protected readonly message = this.session.message;
+  protected readonly saving = this.session.saving;
   protected readonly saveDialogOpen = signal(false);
   protected readonly saveName = signal('');
   protected readonly previewOpen = signal(false);
@@ -73,7 +75,7 @@ export class LiveModeller {
       const key = `${applicationId ?? ''}:${stageId ?? ''}:${planId ?? ''}`;
       if (key !== this.loadedKey) untracked(() => {
         this.loadedKey = key;
-        void this.graph.loadWorkspace(applicationId, stageId, planId);
+        void this.session.loadWorkspace(applicationId, stageId, planId);
       });
     });
   }
@@ -85,12 +87,12 @@ export class LiveModeller {
     const applicationId = this.numberParam(params.get('applicationId')) ?? selection.applicationId;
     const stageId = this.numberParam(params.get('stageId')) ?? selection.stageId;
     this.loadedKey = `${applicationId ?? ''}:${stageId ?? ''}:${planId ?? ''}`;
-    void this.graph.loadWorkspace(applicationId, stageId, planId);
+    void this.session.loadWorkspace(applicationId, stageId, planId);
   }
 
   protected openSaveDialog(): void {
     if (!this.canSave()) return;
-    this.graph.clearFeedback();
+    this.session.clearFeedback();
     this.saveName.set(this.graph.currentPlanLabel() === defaultPlanLabel ? '' : this.graph.currentPlanLabel());
     this.saveDialogOpen.set(true);
   }
@@ -100,7 +102,7 @@ export class LiveModeller {
     const stageId = this.context.stageId();
     const label = this.saveName().trim();
     if (!applicationId || !stageId || !label) return;
-    if (await this.graph.createTestPlan(applicationId, stageId, label)) this.saveDialogOpen.set(false);
+    if (await this.session.createTestPlan(applicationId, stageId, label)) this.saveDialogOpen.set(false);
   }
 
   protected openDefinitionPreview(): void {
@@ -113,7 +115,7 @@ export class LiveModeller {
     try {
       const parsed: unknown = JSON.parse(json);
       if (!this.isTestPlanDefinition(parsed)) throw new Error('The JSON does not contain a valid test plan definition.');
-      this.graph.importDefinitionForCurrentWorkspace(parsed);
+      this.session.importDefinitionForCurrentWorkspace(parsed);
       this.previewOpen.set(false);
       this.previewError.set(null);
     } catch (error) {

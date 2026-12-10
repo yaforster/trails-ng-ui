@@ -1,4 +1,5 @@
-import { applicationIcon, archiveIcon, ClarityIcons, ClrIcon, eyeIcon, layersIcon, playIcon, plusIcon, unarchiveIcon } from '@clr/angular/icon';
+import { applicationIcon, archiveIcon, ClarityIcons, ClrIcon, ellipsisVerticalIcon, eyeIcon, layersIcon, pencilIcon, playIcon, plusIcon, unarchiveIcon } from '@clr/angular/icon';
+import { ClrDropdown, ClrDropdownModule } from '@clr/angular/popover/dropdown';
 import { LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft } from '@lucide/angular';
 import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
 import { ClrAlertModule } from '@clr/angular';
@@ -13,10 +14,15 @@ import { ResultsGrid } from '../results/results-grid';
 import { ElementDetails } from './element-details';
 import { RunDialog } from './run-dialog';
 import { ElementWizard } from './element-wizard';
-import { TestPlanExecution } from '../../services/test-plan-execution';
 import { WorkspaceContext } from '../../services/workspace-context';
+import { CatalogueActions, type CatalogueAction } from '../../services/catalogue-actions';
+import { CatalogueActionDialog } from './catalogue-action-dialog';
+import { DeploymentDialog } from './deployment-dialog';
+import { ContextDialog } from './context-dialog';
+import { ElementEditDialog } from './element-edit-dialog';
+import { TestDataDialogComponent } from '../../features/test-data/test-data-dialog.component';
 
-ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon);
+ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon, pencilIcon, ellipsisVerticalIcon);
 
 type Row = CatalogueRow;
 type DataManagementRow = CatalogueRow & {
@@ -40,7 +46,7 @@ function prepareDataManagementRow(row: CatalogueRow, section: string): DataManag
 }
 
 @Component({
-  imports: [RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
+  imports: [ClrDropdownModule, ContextDialog, ElementEditDialog, DeploymentDialog, TestDataDialogComponent, CatalogueActionDialog, RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -56,16 +62,28 @@ export class Plans {
   ), { initialValue: this.router.url });
   readonly resultsView = computed(() => this.routeUrl().startsWith('/test-results'));
   readonly collapsedApplication = signal<number | null>(null);
+  readonly showRetiredContexts = signal(false);
+  readonly contextAction = signal<{kind: 'application' | 'stage'; id: number} | null>(null);
+  readonly contextActionDialog = viewChild.required<CatalogueActionDialog>('contextActionDialog');
   readonly sections = [
     {key: 'elements', label: 'Elements'}, {key: 'plans', label: 'Test plans'},
     {key: 'test-data', label: 'Shared test data'}, {key: 'deployments', label: 'Deployments'},
   ] as const;
   readonly applications = this.catalogue.applications;
+  readonly applicationCreationHref = this.catalogue.applicationCreationHref;
   readonly stages = this.catalogue.stages;
+  readonly stageCreationHref = this.catalogue.stageCreationHref;
   readonly rows = this.catalogue.rows;
+  readonly recordCreationHref = this.catalogue.recordCreationHref;
+  readonly showAddButton = computed(() => this.recordCreationHref() !== null);
+  readonly actions = inject(CatalogueActions);
+  readonly elementEditDialog = viewChild.required(ElementEditDialog);
+  readonly contextDialog = viewChild.required(ContextDialog);
+  readonly deploymentDialog = viewChild.required(DeploymentDialog);
+  readonly testDataDialog = viewChild.required(TestDataDialogComponent);
+  readonly actionDialog = viewChild.required(CatalogueActionDialog);
   readonly runDialog = viewChild.required(RunDialog);
   readonly elementWizard = viewChild.required(ElementWizard);
-  readonly execution = inject(TestPlanExecution);
   private readonly context = inject(WorkspaceContext);
   readonly search = signal('');
   readonly statusFilter = signal('active');
@@ -90,6 +108,11 @@ export class Plans {
   readonly error = this.catalogue.error;
   readonly applicationId = computed(() => Number(this.params().get('applicationId')) || null);
   readonly stageId = computed(() => Number(this.params().get('stageId')) || null);
+  readonly showCreateApplication = computed(() => this.applicationCreationHref() !== null);
+  readonly showCreateStage = computed(() => {
+    const application = this.applications().find(item => item.id === this.applicationId());
+    return this.stageCreationHref() !== null && application?.retired !== true;
+  });
   readonly section = computed(() => this.params().get('section') ?? 'elements');
   readonly addLabel = computed(() => {
     switch (this.section()) {
@@ -106,6 +129,28 @@ export class Plans {
       this.context.select(this.applicationId(), this.stageId());
       this.catalogue.selectView(this.section(), this.resultsView());
     });
+  }
+  reloadContexts(): void { this.catalogue.reloadContexts(); }
+  openContextCreation(applicationId: number | null): void {
+    const href = applicationId === null ? this.applicationCreationHref() : this.stageCreationHref();
+    if (href) this.contextDialog().open(applicationId, href);
+  }
+  openContextAction(row: Row, kind: 'application' | 'stage'): void {
+    this.contextAction.set({kind, id: row.id});
+    void this.contextActionDialog().open(row, row.retired ? 'restore' : 'retire', this.applicationId() ?? 0, this.stageId() ?? 0);
+  }
+  showContextMenu(event: MouseEvent, menu: ClrDropdown): void {
+    event.preventDefault();
+    event.stopPropagation();
+    menu.openAtPoint({x: event.clientX, y: event.clientY}, event.currentTarget as HTMLElement);
+  }
+  contextActionCompleted(): void {
+    const target = this.contextAction();
+    this.contextAction.set(null);
+    this.catalogue.reloadContexts();
+    const root = this.resultsView() ? '/test-results' : '/data';
+    if (target?.kind === 'application' && target.id === this.applicationId()) void this.router.navigate([root]);
+    else if (target?.kind === 'stage' && target.id === this.stageId()) void this.router.navigate([root, 'applications', this.applicationId()]);
   }
   load(): void {
     this.catalogue.reload();
@@ -146,15 +191,38 @@ export class Plans {
   openAdd(event: MouseEvent): void {
     const application = this.applicationId();
     const stage = this.stageId();
+    if (this.section() === 'deployments' && application && stage) {
+      const href = this.recordCreationHref();
+      if (href) this.deploymentDialog().open(href);
+      return;
+    }
+    if (this.section() === 'test-data') {
+      const href = this.recordCreationHref();
+      if (href) void this.testDataDialog().open(undefined, href);
+      return;
+    }
     if (this.section() === 'plans' && application && stage) {
       event.preventDefault();
       event.stopPropagation();
-      void this.router.navigate(['/test-plan-modeller', 'applications', application, 'stages', stage]);
+      if (this.recordCreationHref()) void this.router.navigate(['/test-plan-modeller', 'applications', application, 'stages', stage]);
       return;
     }
     if (this.section() === 'elements' && application && stage) {
-      void this.elementWizard().open(application, stage, event.currentTarget as HTMLElement);
+      const href = this.recordCreationHref();
+      if (href) void this.elementWizard().open(application, stage, event.currentTarget as HTMLElement, href);
     }
+  }
+
+  openCatalogueAction(row: Row, action: CatalogueAction): void {
+    const application = this.applicationId();
+    const stage = this.stageId();
+    if (application && stage) void this.actionDialog().open(row, action, application, stage);
+  }
+
+  openStatistics(row: Row): void {
+    void this.router.navigate(['/metrics'], { queryParams: {
+      applicationId: this.applicationId(), stageId: this.stageId(), testPlanId: row.id,
+    }});
   }
 
   openPlanModeller(row: Row): void {

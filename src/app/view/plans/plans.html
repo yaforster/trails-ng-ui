@@ -1,14 +1,12 @@
 <h1>{{resultsView() ? 'Test results' : 'Data management'}}</h1>
-<div class="run-notifications">
-@for (notice of execution.notices(); track notice.id) {
-  <clr-alert class="run-notification" [clrAlertType]="notice.kind" [clrAlertClosable]="true"
-    clrCloseButtonAriaLabel="Dismiss notification" (clrAlertClosedChange)="execution.dismiss(notice.id)">
-    <clr-alert-item><span class="alert-text">{{notice.message}} ({{notice.id}})</span></clr-alert-item>
-  </clr-alert>
-}
-</div>
 <app-run-dialog />
 <app-element-wizard (completed)="load()" />
+<app-catalogue-action-dialog (completed)="load()" />
+<app-catalogue-action-dialog #contextActionDialog (completed)="contextActionCompleted()" />
+<app-test-data-dialog (completed)="load()" />
+<app-deployment-dialog (completed)="load()" />
+<app-element-edit-dialog (completed)="load()" />
+<app-context-dialog (completed)="reloadContexts()" />
 @if (error()) {
   <div class="load-error">
     <clr-alert clrAlertType="danger" [clrAlertLightweight]="true">
@@ -23,24 +21,51 @@
     <div class="tree-column clr-col-12 clr-col-md-4">
     <aside class="card tree-panel" aria-label="Applications and stages">
       <div class="card-block tree-card-block">
+      <div class="context-actions">
+        @if (showCreateApplication()) {
+          <button type="button" class="btn btn-sm btn-success" (click)="openContextCreation(null)"><clr-icon shape="plus" /> Application</button>
+        }
+        @if (showCreateStage()) {
+          <button type="button" class="btn btn-sm btn-success" (click)="openContextCreation(applicationId())"><clr-icon shape="plus" /> Stage</button>
+        }
+        <button type="button" class="btn btn-sm" [attr.aria-pressed]="showRetiredContexts()" (click)="showRetiredContexts.set(!showRetiredContexts())">{{showRetiredContexts() ? 'Hide retired' : 'Show retired'}}</button>
+      </div>
       <div class="tree-scroll">
       <clr-tree>
       @for (application of applications(); track application.id) {
-        <clr-tree-node [clrExpandable]="true" [clrExpanded]="isExpanded(application.id)"
+        @if (application.retired !== true || showRetiredContexts()) {
+        <clr-tree-node [clrExpandable]="true" [clrExpanded]="isExpanded(application.id)" (contextmenu)="showContextMenu($event, applicationMenu)"
           (clrExpandedChange)="setExpanded(application.id, $event)">
-        <button type="button" class="clr-treenode-link" [class.active]="application.id === applicationId()" (click)="selectApplication(application.id)">
+        <button type="button" class="clr-treenode-link" [class.active]="application.id === applicationId()" [disabled]="application.retired === true" (click)="selectApplication(application.id)">
           <clr-icon shape="application" aria-hidden="true" /> {{application.label ?? application.name ?? ('Application ' + application.id)}}
+          @if (application.retired) { (Retired) }
         </button>
+        <clr-dropdown #applicationMenu>
+          <button clrDropdownTrigger type="button" class="btn btn-sm btn-icon btn-link" [attr.aria-label]="'Actions for application ' + application.id" title="Application actions"><clr-icon shape="ellipsis-vertical" /></button>
+          <clr-dropdown-menu *clrIfOpen clrPosition="bottom-right">
+            <button type="button" clrDropdownItem [disabled]="!actions.available(application, application.retired ? 'restore' : 'retire')" (click)="openContextAction(application, 'application')">{{application.retired ? 'Restore application' : 'Retire application'}}</button>
+          </clr-dropdown-menu>
+        </clr-dropdown>
         <ng-template clrIfExpanded>
           @for (stage of stages(); track stage.id) {
-            <clr-tree-node>
-            <button type="button" class="clr-treenode-link" [class.active]="stage.id === stageId()" [attr.aria-current]="stage.id === stageId() ? 'page' : null" (click)="selectStage(stage.id)">
+            @if (stage.retired !== true || showRetiredContexts()) {
+            <clr-tree-node (contextmenu)="showContextMenu($event, stageMenu)">
+            <button type="button" class="clr-treenode-link" [class.active]="stage.id === stageId()" [disabled]="stage.retired === true" [attr.aria-current]="stage.id === stageId() ? 'page' : null" (click)="selectStage(stage.id)">
               <clr-icon shape="layers" aria-hidden="true" /> {{stage.label ?? ('Stage ' + stage.id)}}
+              @if (stage.retired) { (Retired) }
             </button>
+            <clr-dropdown #stageMenu>
+              <button clrDropdownTrigger type="button" class="btn btn-sm btn-icon btn-link" [attr.aria-label]="'Actions for stage ' + stage.id" title="Stage actions"><clr-icon shape="ellipsis-vertical" /></button>
+              <clr-dropdown-menu *clrIfOpen clrPosition="bottom-right">
+                <button type="button" clrDropdownItem [disabled]="!actions.available(stage, stage.retired ? 'restore' : 'retire')" (click)="openContextAction(stage, 'stage')">{{stage.retired ? 'Restore stage' : 'Retire stage'}}</button>
+              </clr-dropdown-menu>
+            </clr-dropdown>
             </clr-tree-node>
+            }
           }
         </ng-template>
         </clr-tree-node>
+        }
       }
       </clr-tree>
       </div>
@@ -64,12 +89,14 @@
           }
           </clr-button-group>
         </nav>
+        @if (showAddButton()) {
         <div class="clr-col-auto">
           <button type="button" class="btn btn-success btn-icon" [disabled]="!stageId()" (click)="openAdd($event)"
             [attr.aria-label]="addLabel()" [title]="addLabel()">
             <clr-icon shape="plus" aria-hidden="true" />
           </button>
         </div>
+        }
         </div>
         @if (stageId()) {
           <div class="filters">
@@ -120,41 +147,50 @@
                         <svg lucideDiagramFlowHorizontal [size]="16" aria-hidden="true"></svg>
                       </button>
                       <button type="button" class="btn btn-sm btn-primary btn-icon"
-                        [attr.aria-label]="'View statistics for test plan ' + row.id" title="View statistics">
+                        [attr.aria-label]="'View statistics for test plan ' + row.id" title="View statistics" (click)="openStatistics(row)">
                         <svg lucideChartPie [size]="16" aria-hidden="true"></svg>
                       </button>
                       <button type="button" class="btn btn-sm btn-primary btn-icon"
-                        [attr.aria-label]="'Transport test plan ' + row.id" title="Transport test plan">
+                        [attr.aria-label]="'Transport test plan ' + row.id" title="Transport test plan"
+                        [disabled]="!actions.available(row, 'transport')" (click)="openCatalogueAction(row, 'transport')">
                         <svg lucidePackageArrowBendUpLeft [size]="16" aria-hidden="true"></svg>
                       </button>
                     }
                     @if (section() === 'elements') {
                       <app-element-details [applicationId]="applicationId()!" [stageId]="stageId()!" [elementId]="row.id" />
+                      @if (row.retired !== true) {
+                        <button type="button" class="btn btn-sm btn-primary btn-icon" [disabled]="!row._links?.['update']?.href"
+                          [attr.aria-label]="'Edit element ' + row.id" title="Edit element"
+                          (click)="elementEditDialog().open(applicationId()!, stageId()!, row.id)"><clr-icon shape="pencil" aria-hidden="true" /></button>
+                      }
                       <button type="button" class="btn btn-sm btn-primary btn-icon"
-                        [attr.aria-label]="'Transport element ' + row.id" title="Transport element">
+                        [attr.aria-label]="'Transport element ' + row.id" title="Transport element"
+                        [disabled]="!actions.available(row, 'transport')" (click)="openCatalogueAction(row, 'transport')">
                         <svg lucidePackageArrowBendUpLeft [size]="16" aria-hidden="true"></svg>
                       </button>
                     }
                     @if (section() === 'test-data') {
                       <button type="button" class="btn btn-sm btn-primary btn-icon"
-                        [attr.aria-label]="'View test data ' + row.id" title="View test data">
+                        [attr.aria-label]="'View test data ' + row.id" title="View test data" (click)="testDataDialog().open(row)">
                         <clr-icon shape="eye" aria-hidden="true" />
                       </button>
-                      <button type="button" class="btn btn-sm btn-primary btn-icon"
-                        [attr.aria-label]="'Transport test data ' + row.id" title="Transport test data">
+                      <button type="button" class="btn btn-sm btn-primary btn-icon" disabled
+                        [attr.aria-label]="'Transport test data ' + row.id" title="Shared test data is global; the API does not provide transport.">
                         <svg lucidePackageArrowBendUpLeft [size]="16" aria-hidden="true"></svg>
                       </button>
                     }
                     @if (section() !== 'test-data' && row.retired !== true) {
                       <button type="button" class="btn btn-sm btn-danger btn-icon"
                         [attr.aria-label]="'Retire ' + (section() === 'elements' ? 'element ' : 'test plan ') + row.id"
-                        [title]="section() === 'elements' ? 'Retire element' : 'Retire test plan'">
+                        [title]="section() === 'elements' ? 'Retire element' : 'Retire test plan'"
+                        [disabled]="!actions.available(row, 'retire')" (click)="openCatalogueAction(row, 'retire')">
                         <clr-icon shape="archive" aria-hidden="true" />
                       </button>
                     } @else if (section() !== 'test-data' && row.retired === true) {
                       <button type="button" class="btn btn-sm btn-success btn-icon"
                         [attr.aria-label]="'Restore ' + (section() === 'elements' ? 'element ' : 'test plan ') + row.id"
-                        [title]="section() === 'elements' ? 'Restore element' : 'Restore test plan'">
+                        [title]="section() === 'elements' ? 'Restore element' : 'Restore test plan'"
+                        [disabled]="!actions.available(row, 'restore')" (click)="openCatalogueAction(row, 'restore')">
                         <clr-icon shape="unarchive" aria-hidden="true" />
                       </button>
                     }

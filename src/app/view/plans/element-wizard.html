@@ -19,7 +19,7 @@
         <div class="stage-controls">
           <label>Stage
             <span class="clr-select-wrapper"><select [value]="stage() ?? ''" [disabled]="busy() || loadingStages()"
-              (change)="stage.set(+$any($event.target).value || null)">
+              (change)="selectStage(+$any($event.target).value || null)">
               <option value="">Select a stage</option>
               @for (item of stages(); track item.id) { <option [value]="item.id" [selected]="item.id === stage()">{{item.label ?? item.name}}</option> }
             </select></span>
@@ -31,6 +31,7 @@
           </button>
         </div>
         @if (loadingStages()) { <p role="status">Loading stages…</p> }
+        @if (loadingCreationLink()) { <p role="status">Checking element creation availability…</p> }
   </clr-wizard-page>
   <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !locatorValid()" (clrWizardPageOnLoad)="step.set(1)">
     <ng-template clrPageTitle>Type and locator</ng-template>

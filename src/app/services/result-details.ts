@@ -66,7 +66,7 @@ export class ResultDetailsService {
     if (!href) return { data };
     try {
       const screenshot = (await this.api.request<Blob>({ href, response: 'blob' })).data;
-      return screenshot.size ? { data, screenshot } : { data };
+      return screenshot.size ? { data, screenshot } : { data, screenshotFailed: true };
     } catch {
       return { data, screenshotFailed: true };
     }

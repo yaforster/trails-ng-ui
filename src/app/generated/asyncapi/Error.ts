@@ -1,7 +1,6 @@
-
+import type {AnonymousSchema_17} from './AnonymousSchema_17';
 export interface Error {
-  message?: string;
-  stacktrace?: string;
-  problematicElement?: string;
+  code: AnonymousSchema_17;
+  message: string;
   additionalProperties?: Map<string, any>;
 }

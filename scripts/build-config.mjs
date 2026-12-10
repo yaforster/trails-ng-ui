@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { serviceEndpoint } from '../src/app/shared/util/service-endpoint.ts';
+
+if (existsSync('trails-frontend.env')) process.loadEnvFile('trails-frontend.env');
 
 const value = process.env.TRAILS_SERVICE_LOCATION;
 if (value) {

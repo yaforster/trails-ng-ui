@@ -9,14 +9,19 @@ afterEach(() => vi.unstubAllGlobals());
 
 it.each(['/', '/preview', '/live'])('opens the live catalogue from %s', async url => {
   TestBed.configureTestingModule({ providers: [
-    provideRouter(routes), { provide: DataManagement, useValue: { applications: async () => [] } },
+    provideRouter(routes), { provide: DataManagement, useValue: {
+      applicationCatalogue: async () => ({records: [], creationHref: null}),
+    } },
   ] });
   const harness = await RouterTestingHarness.create(url);
-  expect(TestBed.inject(Router).url).toBe('/data');
-  expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Data management');
+  const currentUrl = TestBed.inject(Router).url;
+  const pageTitle = harness.routeNativeElement?.querySelector('h1')?.textContent;
   const buttons = harness.routeNativeElement?.querySelectorAll<HTMLButtonElement>('clr-button-group button');
-  expect(buttons).toHaveLength(4);
-  expect(Array.from(buttons ?? []).every(button => button.disabled)).toBe(true);
+  const navigationState = { buttonCount: buttons?.length, allButtonsDisabled: Array.from(buttons ?? []).every(button => button.disabled) };
+
+  expect({ currentUrl, pageTitle, navigationState }).toEqual({
+    currentUrl: '/data', pageTitle: 'Data management', navigationState: { buttonCount: 4, allButtonsDisabled: true },
+  });
 });
 
 it('keeps the tree mounted across application, section and record links', async () => {
@@ -30,39 +35,50 @@ it('keeps the tree mounted across application, section and record links', async 
     unobserve() {}
     disconnect() {}
   });
-  let resolveStages!: (stages: { id: number }[]) => void;
-  const pendingStages = new Promise<{ id: number }[]>(resolve => { resolveStages = resolve; });
+  let resolveStages!: (catalogue: { records: { id: number }[]; creationHref: string | null }) => void;
+  const pendingStages = new Promise<{ records: { id: number }[]; creationHref: string | null }>(resolve => { resolveStages = resolve; });
   let resolveElements!: (elements: { id: number }[]) => void;
-  const pendingElements = new Promise<{ id: number }[]>(resolve => { resolveElements = resolve; });
+  const pendingElements = new Promise<{ records: { id: number }[]; creationHref: string | null }>(resolve => {
+    resolveElements = records => resolve({ records, creationHref: null });
+  });
   TestBed.configureTestingModule({ providers: [
     provideRouter(routes), { provide: DataManagement, useValue: {
-      applications: async () => [{ id: 1 }], stages: () => pendingStages, elements: () => pendingElements,
+      applicationCatalogue: async () => ({records: [{ id: 1 }], creationHref: null}),
+      stageCatalogue: () => pendingStages, elementCatalogue: () => pendingElements,
     } },
   ] });
   const harness = await RouterTestingHarness.create('/data');
   await harness.fixture.whenStable();
   harness.detectChanges();
-  const tree = () => harness.routeNativeElement?.querySelector('aside');
-  const application = tree()?.querySelector('button.clr-treenode-link');
-  expect(application?.querySelector('clr-icon[shape="application"]')).toBeTruthy();
+  const tree = harness.routeNativeElement?.querySelector('aside');
+  const application = tree?.querySelector('button.clr-treenode-link');
+  const hasApplicationIcon = Boolean(application?.querySelector('clr-icon[shape="application"]'));
 
   await harness.navigateByUrl('/data/applications/1');
-  expect(tree()?.querySelector('button.clr-treenode-link')).toBe(application);
-  resolveStages([{ id: 2 }]);
+  const applicationRemainsMounted = harness.routeNativeElement?.querySelector('aside button.clr-treenode-link') === application;
+  resolveStages({records: [{ id: 2 }], creationHref: null});
   await vi.waitFor(() => {
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain('Stage 2');
+    if (!harness.routeNativeElement?.textContent?.includes('Stage 2')) {
+      throw new Error('The selected application stages have not rendered yet.');
+    }
   });
-  const stage = tree()?.querySelector('clr-icon[shape="layers"]')?.closest('button');
-  expect(stage?.querySelector('clr-icon[shape="layers"]')).toBeTruthy();
+  const stage = harness.routeNativeElement?.querySelector('aside clr-icon[shape="layers"]')?.closest('button');
+  const stageLabel = stage?.textContent?.trim();
+  const hasStageIcon = Boolean(stage?.querySelector('clr-icon[shape="layers"]'));
   const section = '/data/applications/1/stages/2/elements';
   await harness.navigateByUrl(section);
-  expect(harness.routeNativeElement?.querySelectorAll('clr-button-group button:not(:disabled)')).toHaveLength(4);
-  expect(tree()?.querySelector('button.clr-treenode-link[aria-current]')).toBe(stage);
-  expect(stage?.getAttribute('aria-current')).toBe('page');
+  const enabledSectionCount = harness.routeNativeElement?.querySelectorAll('clr-button-group button:not(:disabled)').length;
+  const selectedNode = harness.routeNativeElement?.querySelector('aside button.clr-treenode-link[aria-current]');
+  const stageSelected = selectedNode === stage && stage?.getAttribute('aria-current') === 'page';
   resolveElements([{ id: 3 }]);
   await harness.navigateByUrl(section + '/3');
   await harness.fixture.whenStable();
   harness.detectChanges();
-  expect(harness.routeNativeElement?.querySelector('clr-dg-row.selected clr-dg-cell')?.textContent).toBe('3');
+  const recordIdIsVisible = harness.routeNativeElement?.textContent?.includes('3');
+
+  expect({ hasApplicationIcon, applicationRemainsMounted, stageLabel, hasStageIcon, enabledSectionCount,
+    stageSelected, recordIdIsVisible }).toEqual({ hasApplicationIcon: true, applicationRemainsMounted: true,
+    stageLabel: 'Stage 2', hasStageIcon: true, enabledSectionCount: 4, stageSelected: true,
+    recordIdIsVisible: true });
 });

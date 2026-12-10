@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import type {
-  Action, CreateNewTestPlanData, Element, GetTestPlanData,
+  Action, CreateNewTestPlanData, Element, GetTestPlanData, PagedTestPlans,
   PersistedTestPlan, TestDataSet, TestPlanDefinition,
 } from '../generated/hateoas/types.gen';
 import { DataManagement } from './data-management';
@@ -29,13 +29,24 @@ export class TestPlanModellerWorkspace {
 
   async create(applicationId: number, stageId: number, definition: TestPlanDefinition): Promise<PersistedTestPlan> {
     this.requireValidContext(applicationId, stageId);
+    const href = await this.creationLink(applicationId, stageId);
     const response = await this.api.request<PersistedTestPlan>({
-      path: this.collectionPath(applicationId, stageId),
+      href,
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(definition),
     });
     return response.data;
+  }
+
+  private async creationLink(applicationId: number, stageId: number): Promise<string> {
+    const path = `${this.collectionPath(applicationId, stageId)}?page=0&size=1`;
+    const {data} = await this.api.request<PagedTestPlans>({path});
+    const link = data._links?.['create'];
+    if (!link?.href || (link.method && link.method.toUpperCase() !== 'PUT')) {
+      throw new Error('The server does not offer a create operation for test plans in this stage.');
+    }
+    return link.href;
   }
 
   async loadDefinition(applicationId: number, stageId: number, testPlanId: number): Promise<TestPlanDefinition> {

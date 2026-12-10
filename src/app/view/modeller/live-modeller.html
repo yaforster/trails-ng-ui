@@ -8,13 +8,13 @@
         [utilityItems]="utilityPaletteItems"
         [elementItems]="elementItems()"
         [loading]="loading()"
-        [catalogueError]="graph.catalogueError()"
+        [catalogueError]="session.catalogueError()"
         [contextReady]="contextReady()"
         (reload)="reload()" />
       <app-test-plan-modeller-canvas
         [testDataSets]="testDataSets()"
         [testDataLoading]="loading()"
-        [testDataError]="graph.testDataError()"
+        [testDataError]="session.testDataError()"
         [createLoading]="saving()"
         [canCreate]="canSave()"
         [validationWarning]="validationWarning()"

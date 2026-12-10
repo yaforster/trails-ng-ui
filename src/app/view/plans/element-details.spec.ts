@@ -19,11 +19,15 @@ it('can reopen after Clarity dismisses the popover', () => {
   vi.spyOn(component, 'show').mockImplementation(async () => { component.open.set(true); });
 
   void component.show();
+  const isOpenBeforeClarityDismisses = component.open();
+  // Clarity changes its own popover state on outside clicks; mimic that external dismissal.
   popover.open = true;
   popover.open = false;
-  expect(component.open()).toBe(false);
+  const isOpenAfterClarityDismisses = component.open();
   void component.show();
-  expect(component.open()).toBe(true);
+  expect({ isOpenBeforeClarityDismisses, isOpenAfterClarityDismisses, isOpenAfterReopen: component.open() })
+    .toEqual({ isOpenBeforeClarityDismisses: true, isOpenAfterClarityDismisses: false,
+      isOpenAfterReopen: true });
 });
 
 it('loads the selected element each time the view button reopens the popover', async () => {
@@ -39,12 +43,41 @@ it('loads the selected element each time the view button reopens the popover', a
   const component = fixture.componentInstance;
 
   await component.show();
-  expect(component.open()).toBe(true);
+  const isOpenAfterFirstClick = component.open();
   await component.show();
-  expect(component.open()).toBe(false);
+  const isOpenAfterSecondClick = component.open();
   await component.show();
+  const isOpenAfterThirdClick = component.open();
+  const loadArguments = load.mock.calls;
+  expect({ isOpenAfterFirstClick, isOpenAfterSecondClick, isOpenAfterThirdClick, loadArguments })
+    .toMatchObject({ isOpenAfterFirstClick: true, isOpenAfterSecondClick: false,
+      isOpenAfterThirdClick: true, loadArguments: [[1, 2, 3, expect.any(AbortSignal)],
+        [1, 2, 3, expect.any(AbortSignal)]] });
+});
 
-  expect(component.open()).toBe(true);
-  expect(load).toHaveBeenCalledTimes(2);
-  expect(load).toHaveBeenCalledWith(1, 2, 3, expect.any(AbortSignal));
+it('keeps the original-size image available if the detail popover closes, then releases it', async () => {
+  const image = new Blob(['image'], {type: 'image/png'});
+  const create = vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:preview').mockReturnValueOnce('blob:original');
+  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+  TestBed.configureTestingModule({providers: [{provide: ElementDetailsService,
+    useValue: {load: vi.fn().mockResolvedValue({...loadedElement, screenshot: image})}}]});
+  const fixture = TestBed.createComponent(ElementDetails);
+  fixture.componentRef.setInput('applicationId', 1);
+  fixture.componentRef.setInput('stageId', 2);
+  fixture.componentRef.setInput('elementId', 3);
+  const component = fixture.componentInstance;
+
+  await component.show();
+  component.showOriginal();
+  component.close();
+  const originalRemainsOpenWithPopoverClosed = component.originalScreenshot();
+  component.onOriginalOpenChange(false);
+  const revokedUrls = revoke.mock.calls.map(([url]) => url);
+  const originalAfterItsWindowCloses = component.originalScreenshot();
+  expect({ originalRemainsOpenWithPopoverClosed, revokedUrls, originalAfterItsWindowCloses }).toEqual({
+    originalRemainsOpenWithPopoverClosed: 'blob:original',
+    revokedUrls: ['blob:preview', 'blob:original'],
+    originalAfterItsWindowCloses: '',
+  });
+  create.mockRestore(); revoke.mockRestore();
 });

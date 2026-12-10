@@ -1,5 +1,4 @@
 import { defaultUrlMatcher, Routes, UrlMatcher } from '@angular/router';
-import { Login } from './view/login/login';
 import { Plans } from './view/plans/plans';
 import { ErrorView } from './view/error/error';
 import { LiveResultDetails } from './view/results/live-result-details';
@@ -23,8 +22,8 @@ const matchCatalogue: UrlMatcher = (segments, group) => {
 
 export const routes: Routes = [
   { path:'', pathMatch:'full', redirectTo:'data' },
-  { path:'login', component:Login },
   { path:'error', component:ErrorView },
+  { path:'metrics', loadComponent:() => import('./features/metrics/metrics-dashboard.component').then(m => m.MetricsDashboardComponent) },
   { path:'test-plan-modeller', loadComponent:() => import('./view/modeller/live-modeller').then(m => m.LiveModeller) },
   { path:'test-plan-modeller/applications/:applicationId/stages/:stageId', loadComponent:() => import('./view/modeller/live-modeller').then(m => m.LiveModeller) },
   { path:'test-results/:applicationId/:stageId/:testRunId', component: LiveResultDetails },
