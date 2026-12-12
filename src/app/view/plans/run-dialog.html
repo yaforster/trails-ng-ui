@@ -1,8 +1,11 @@
 @if (opened()) {
 <clr-modal [clrModalOpen]="opened()" (clrModalOpenChange)="change($event)" [clrModalClosable]="!pending()">
-  <h2 class="modal-title">Run test plan</h2>
+  <h2 class="modal-title">{{plans().length === 1 ? 'Run test plan' : 'Run test plans'}}</h2>
   <div class="modal-body">
-    <h3>{{plan()?.label}}</h3>
+    <h3>Selected test plans</h3>
+    <ul class="selected-plans">
+      @for (plan of plans(); track plan.id) { <li>{{plan.label}}</li> }
+    </ul>
     <p>Select the browsers for this execution.</p>
     <div class="browser-choices" role="group" aria-label="Browsers">
       @for (browser of browsers; track browser) {

@@ -12,6 +12,10 @@ Open the local URL printed by Angular’s Vite development server. The client in
 
 The preview URLs under `/preview/` use local fixtures only. They are not authenticated sessions. Editing, account sign-in, execution, notification, downloads and printing are unavailable; nothing is submitted or persisted.
 
+In live Data management, test plans can be selected across table pages and filters and started together. One shared
+`POST /api/test` request starts the selected plans independently, returning a separate run and result for each.
+Changing application or stage clears the selection.
+
 ## Live service discovery
 
 Before opening a workspace route, the client reads `trails.conf` and anonymously requests capabilities to confirm that the configured service is reachable and returns valid metadata. The `AUTHENTICATION_REQUIRED` capability is deliberately ignored; the current frontend targets the unprotected service and has no sign-in flow. Invalid configuration, missing metadata or failed discovery opens the service error page.

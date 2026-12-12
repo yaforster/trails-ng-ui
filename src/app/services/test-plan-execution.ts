@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { ApiTransport } from './api-transport';
 import { ExecutionEvents } from './execution-events';
 import { WorkspaceContext, type WorkspaceSelection } from './workspace-context';
-import type { GetTestRunData, RunTestData, TestExecutionAccepted, TestPlanRunDefinition, PersistedTestRunResult } from '../generated/hateoas/types.gen';
+import type { GetTestRunData, RunTestData, TestExecutionsAccepted, TestPlanRunDefinition, PersistedTestRunResult } from '../generated/hateoas/types.gen';
 
 const runTestEndpoint = '/api/test' satisfies RunTestData['url'];
 const resultEndpoint = '/api/testruns/{applicationId}/{stageId}/{testRunId}' satisfies GetTestRunData['url'];
@@ -24,22 +24,36 @@ export class TestPlanExecution {
   private readonly noticesState = signal<ExecutionNotice[]>([]);
   readonly notices = this.noticesState.asReadonly();
 
-  async start(definition: TestPlanRunDefinition): Promise<TestExecutionAccepted> {
+  async start(definition: TestPlanRunDefinition): Promise<TestExecutionsAccepted> {
     const selection = this.context.selection();
     const generation = this.generation;
-    const response = await this.transport.request<TestExecutionAccepted>({
+    const requestedIds = definition.testPlanIDs ?? [];
+    if (requestedIds.length === 0) throw new Error('At least one test plan is required');
+    const response = await this.transport.request<TestExecutionsAccepted>({
       path: runTestEndpoint,
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(definition),
+      nonFatalStatuses: [503],
     });
-    if (response.status !== 202 || !response.data.executionId) throw new Error('Invalid acceptance');
+    const acceptedExecutions = response.data.executions;
+    if (response.status !== 202 || !Array.isArray(acceptedExecutions)
+      || acceptedExecutions.length !== requestedIds.length) {
+      throw new Error('Invalid acceptance');
+    }
     if (generation !== this.generation) return response.data;
-    const id = response.data.executionId;
-    const href = response.data._links?.['events']?.href;
-    this.update({ id, kind: 'info', message: 'Test run accepted.' });
-    if (href) void this.follow(id, href, selection);
-    else this.update({ id, kind: 'warning', message: 'Test run accepted, but its event stream is unavailable.' });
+    const requestedIdsSet = new Set(requestedIds);
+    const acceptedIds = acceptedExecutions.map(execution => execution.testPlanID);
+    if (new Set(acceptedIds).size !== requestedIdsSet.size
+      || acceptedIds.some(id => !requestedIdsSet.has(id))) throw new Error('Invalid acceptance');
+    for (const execution of acceptedExecutions) {
+      const { executionId: id, testPlanID, _links: links } = execution;
+      if (!id) throw new Error('Invalid acceptance');
+      const href = links?.['events']?.href;
+      this.update({ id, kind: 'info', message: `Test plan ${testPlanID} run accepted.` });
+      if (href) void this.follow(id, href, selection);
+      else this.update({ id, kind: 'warning', message: 'Test run accepted, but its event stream is unavailable.' });
+    }
     return response.data;
   }
 

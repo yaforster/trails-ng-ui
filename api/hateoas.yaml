@@ -1306,7 +1306,11 @@ paths:
       summary: Start test execution asynchronously
       description: >-
         Completion email requires explicit emailEnabled=true and available delivery. Invalid or unavailable
-        notification requests return HTTP 400 validation errors before execution. Acceptance is not mail delivery.
+        notification requests return HTTP 400 validation errors before execution. All requested test plan IDs are
+        validated before any run is started. The IDs must be a non-empty list of unique positive values. A request
+        exceeding configured outstanding-run capacity returns HTTP 400; temporary capacity exhaustion returns HTTP
+        503 and starts no runs. Each accepted test plan has an independent execution ID and event stream.
+        Acceptance is not mail delivery.
       requestBody:
         required: true
         content:
@@ -1319,8 +1323,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TestExecutionAccepted'
+                $ref: '#/components/schemas/TestExecutionsAccepted'
         '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '503':
           $ref: '#/components/responses/ErrorResponse'
         default:
           $ref: '#/components/responses/ErrorResponse'
@@ -2601,12 +2609,21 @@ components:
             format: int64
     TestPlanRunDefinition:
       type: object
+      required:
+        - testPlanIDs
+        - browsersToTest
       properties:
-        testPlanID:
-          type: integer
-          format: int64
+        testPlanIDs:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Non-empty list of unique positive test plan IDs. A single-plan execution uses a one-item list.
         browsersToTest:
           type: array
+          minItems: 1
           items:
             $ref: '#/components/schemas/Browser'
         completionNotification:
@@ -2647,6 +2664,38 @@ components:
     TestExecutionAccepted:
       type: object
       properties:
+        executionId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TestExecutionStatus'
+        message:
+          type: string
+        _links:
+          $ref: '#/components/schemas/Links'
+
+    TestExecutionsAccepted:
+      type: object
+      required:
+        - executions
+      properties:
+        executions:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TestPlanExecutionAccepted'
+
+    TestPlanExecutionAccepted:
+      type: object
+      required:
+        - testPlanID
+        - executionId
+        - status
+        - _links
+      properties:
+        testPlanID:
+          type: integer
+          format: int64
         executionId:
           type: string
           format: uuid

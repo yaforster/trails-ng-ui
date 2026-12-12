@@ -36,3 +36,4 @@
 .action-buttons { display: flex; justify-content: flex-end; gap: var(--space-xs); min-width: max-content; }
 .action-buttons .btn { flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; }
 .actions-cell { text-align: right; }
+.selected-plans { margin-block: var(--space-sm); }

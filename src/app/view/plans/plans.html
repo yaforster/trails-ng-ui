@@ -97,6 +97,13 @@
           </button>
         </div>
         }
+        @if (section() === 'plans' && selectedPlanIds().size > 0) {
+          <div class="clr-col-auto">
+            <button type="button" class="btn btn-success" (click)="openSelectedPlans($event)">
+              Run selected ({{selectedPlanIds().size}})
+            </button>
+          </div>
+        }
         </div>
         @if (stageId()) {
           <div class="filters">
@@ -115,6 +122,7 @@
             }
           </div>
           <clr-datagrid class="datagrid-compact data-management-grid" [clrDgLoading]="loading()">
+            @if (section() === 'plans') { <clr-dg-column>Select</clr-dg-column> }
             <clr-dg-column [clrDgField]="'id'" [clrDgSortOrder]="-1" clrDgColType="number">ID</clr-dg-column>
             <clr-dg-column [clrDgField]="'gridLabel'" clrDgColType="string">
               <ng-container *clrDgHideableColumn="{ hidden: false }">
@@ -130,6 +138,17 @@
             <clr-dg-placeholder>No records found.</clr-dg-placeholder>
             <clr-dg-row *clrDgItems="let row of dataManagementRows()" [clrDgItem]="row"
               [class.selected]="row.id === recordId()">
+                @if (section() === 'plans') {
+                  <clr-dg-cell>
+                    @if (row.retired !== true) {
+                      <clr-checkbox-wrapper>
+                        <input type="checkbox" clrCheckbox [checked]="isPlanSelected(row.id)"
+                          (change)="togglePlanSelection(row.id, $any($event.target).checked)" />
+                        <label>Select</label>
+                      </clr-checkbox-wrapper>
+                    }
+                  </clr-dg-cell>
+                }
                 <clr-dg-cell>{{row.id}}</clr-dg-cell>
                 <clr-dg-cell>{{row.gridLabel}}</clr-dg-cell>
                 <clr-dg-cell>{{row.gridContext}}</clr-dg-cell>

@@ -168,3 +168,45 @@ it.each([
   harness.detectChanges();
   expect(harness.routeNativeElement?.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
 });
+
+it('retains plan selection while filtering and clears it when the stage changes', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+  TestBed.configureTestingModule({providers: [
+    provideRouter(routes), availableService,
+    {provide: DataManagement, useValue: {
+      applicationCatalogue: async () => ({records: [{id: 1}], creationHref: null}),
+      stageCatalogue: async () => ({records: [{id: 2}, {id: 3}], creationHref: null}),
+      testPlanCatalogue: async (_applicationId: number, stageId: number) => ({records: stageId === 2
+        ? [{id: 11, label: 'Login'}, {id: 12, label: 'Checkout'}] : [{id: 21, label: 'Search'}], creationHref: null}),
+    }},
+  ]});
+
+  const harness = await RouterTestingHarness.create('/data/applications/1/stages/2/plans');
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+  const firstPlanSelection = harness.routeNativeElement?.querySelector<HTMLInputElement>(
+    '.datagrid-compact clr-dg-row input[type="checkbox"]');
+  firstPlanSelection?.click();
+  harness.detectChanges();
+  const actionLabels = [...(harness.routeNativeElement?.querySelectorAll('button') ?? [])]
+    .map(button => button.textContent?.trim());
+
+  const search = harness.routeNativeElement?.querySelector<HTMLInputElement>('input[type="search"]');
+  search!.value = 'Checkout';
+  search!.dispatchEvent(new Event('input'));
+  harness.detectChanges();
+  const selectionSurvivesFiltering = harness.routeNativeElement?.textContent?.includes('Run selected (1)') ?? false;
+
+  await harness.navigateByUrl('/data/applications/1/stages/3/plans');
+  await harness.fixture.whenStable();
+  harness.detectChanges();
+
+  expect({
+    firstPlanSelected: firstPlanSelection?.checked,
+    hasSelectedAction: actionLabels.some(label => label?.includes('Run selected (1)')),
+    selectionSurvivesFiltering,
+    actionAfterContextChange: harness.routeNativeElement?.textContent?.includes('Run selected') ?? false,
+  }).toEqual({firstPlanSelected: true, hasSelectedAction: true, selectionSurvivesFiltering: true,
+    actionAfterContextChange: false});
+});

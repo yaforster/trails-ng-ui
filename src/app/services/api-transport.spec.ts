@@ -8,15 +8,37 @@ import { trustedServiceLink } from '../shared/util/service-endpoint';
 
 const serviceUrl = 'https://service.example/tenant';
 
-function createTransport(): ApiTransport {
+function createTransport(handleBackendResponse = vi.fn()): ApiTransport {
   TestBed.configureTestingModule({
     providers: [{
       provide: LiveAdapter,
       useValue: { available: true, configuration: { service: serviceUrl }, ensureAvailable: async () => true },
-    }, { provide: ApiErrorRouter, useValue: { handleBackendResponse: vi.fn() } }],
+    }, { provide: ApiErrorRouter, useValue: { handleBackendResponse } }],
   });
   return TestBed.inject(ApiTransport);
 }
+
+it('keeps an expected execution-capacity response in the current workflow', async () => {
+  const handleBackendResponse = vi.fn();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createProblemResponse(503, 'SERVER')));
+
+  const failure = await captureApiFailure(createTransport(handleBackendResponse).request({
+    path: '/api/test', method: 'POST', nonFatalStatuses: [503],
+  }));
+
+  expect({kind: failure.kind, status: failure.status, routed: handleBackendResponse.mock.calls.length})
+    .toEqual({kind: 'http', status: 503, routed: 0});
+});
+
+it('routes unexpected service-unavailable responses to the error page', async () => {
+  const handleBackendResponse = vi.fn();
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createProblemResponse(503, 'SERVER')));
+
+  const failure = await captureApiFailure(createTransport(handleBackendResponse).request({path: '/api/test'}));
+
+  expect({kind: failure.kind, status: failure.status, routed: handleBackendResponse.mock.calls})
+    .toEqual({kind: 'http', status: 503, routed: [[503, 'resource']]});
+});
 
 it.each([
   [undefined, 0], [404, 1], [500, 1], [401, 0],

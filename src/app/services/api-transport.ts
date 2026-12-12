@@ -65,6 +65,7 @@ export interface ServiceRequest {
   signal?: AbortSignal;
   response?: PayloadType;
   artifact?: boolean;
+  nonFatalStatuses?: readonly number[];
 }
 
 function blobContentTypeAllowed(contentType: string | null, artifact: boolean): boolean {
@@ -137,7 +138,9 @@ export class ApiTransport {
     if (response.type === 'opaqueredirect' || response.status >= 300 && response.status < 400)
       throw new ApiFailure('redirect', response.status || undefined);
     if (!response.ok) {
-      await this.errors.handleBackendResponse(response.status, 'resource');
+      if (!request.nonFatalStatuses?.includes(response.status)) {
+        await this.errors.handleBackendResponse(response.status, 'resource');
+      }
       if (!response.headers.get('Content-Type')?.toLowerCase().startsWith('application/problem+json'))
         throw new ApiFailure('malformed', response.status);
       try { throw parseProblem(await response.json(), response.status); }

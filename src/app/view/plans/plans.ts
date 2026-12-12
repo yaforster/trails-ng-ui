@@ -5,6 +5,7 @@ import { ClrTreeViewModule } from '@clr/angular/data/tree-view';
 import { ClrAlertModule } from '@clr/angular';
 import { ClrButtonGroupModule } from '@clr/angular/button';
 import { ClrDatagridModule } from '@clr/angular/data/datagrid';
+import { ClrCheckboxModule } from '@clr/angular/forms/checkbox';
 import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -46,7 +47,7 @@ function prepareDataManagementRow(row: CatalogueRow, section: string): DataManag
 }
 
 @Component({
-  imports: [ClrDropdownModule, ContextDialog, ElementEditDialog, DeploymentDialog, TestDataDialogComponent, CatalogueActionDialog, RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
+  imports: [ClrDropdownModule, ContextDialog, ElementEditDialog, DeploymentDialog, TestDataDialogComponent, CatalogueActionDialog, RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrCheckboxModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -87,6 +88,7 @@ export class Plans {
   private readonly context = inject(WorkspaceContext);
   readonly search = signal('');
   readonly statusFilter = signal('active');
+  readonly selectedPlanIds = signal<Set<number>>(new Set());
   readonly visibleRows = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     const status = this.statusFilter();
@@ -126,10 +128,16 @@ export class Plans {
 
   constructor() {
     effect(() => {
+      const contextKey = `${this.applicationId() ?? ''}:${this.stageId() ?? ''}`;
+      if (this.previousExecutionContext !== undefined && this.previousExecutionContext !== contextKey) {
+        this.selectedPlanIds.set(new Set());
+      }
+      this.previousExecutionContext = contextKey;
       this.context.select(this.applicationId(), this.stageId());
       this.catalogue.selectView(this.section(), this.resultsView());
     });
   }
+  private previousExecutionContext?: string;
   reloadContexts(): void { this.catalogue.reloadContexts(); }
   openContextCreation(applicationId: number | null): void {
     const href = applicationId === null ? this.applicationCreationHref() : this.stageCreationHref();
@@ -186,7 +194,27 @@ export class Plans {
     void this.router.navigate(this.url(section));
   }
   openRun(row: Row, event: MouseEvent): void {
-    this.runDialog().open({ id: row.id, label: row.label ?? 'Test plan ' + row.id }, event.currentTarget as HTMLElement);
+    this.runDialog().open([{ id: row.id, label: row.label ?? 'Test plan ' + row.id }], event.currentTarget as HTMLElement);
+  }
+
+  togglePlanSelection(id: number, selected: boolean): void {
+    this.selectedPlanIds.update(current => {
+      const next = new Set(current);
+      if (selected) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  isPlanSelected(id: number): boolean {
+    return this.selectedPlanIds().has(id);
+  }
+
+  openSelectedPlans(event: MouseEvent): void {
+    const selectedIds = this.selectedPlanIds();
+    const plans = this.rows().filter(row => selectedIds.has(row.id))
+      .map(row => ({ id: row.id, label: row.label ?? `Test plan ${row.id}` }));
+    if (plans.length === selectedIds.size) this.runDialog().open(plans, event.currentTarget as HTMLElement);
   }
   openAdd(event: MouseEvent): void {
     const application = this.applicationId();

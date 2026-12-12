@@ -30,9 +30,9 @@ it.each([
     {type:'BUTTON',label:'Submit',locatorString:'#submit',locatorType:'CSS'}],
   ['updateElement',{type:'BUTTON',label:'Submit',locatorString:'#submit',locatorType:'CSS'},
     {type:'BUTTON',label:'Submit',locatorString:'#submit',locatorType:'CSS'}],
-  ['runTest',{testPlanID:3,browsersToTest:['CHROME'],
+  ['runTest',{testPlanIDs:[3],browsersToTest:['CHROME'],
     completionNotification:{emailEnabled:true,recipientEmails:['a@example.com']}},
-    {testPlanID:3,browsersToTest:['CHROME'],
+    {testPlanIDs:[3],browsersToTest:['CHROME'],
       completionNotification:{emailEnabled:true,recipientEmails:['a@example.com']}}],
 ] as const)('%s explicitly maps all writable contract fields in both directions', (operation,input,expected) => {
   const body = writableBody(operation,fromWire(input));

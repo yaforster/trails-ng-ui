@@ -630,8 +630,11 @@ export type TestPlanGroup = {
 };
 
 export type TestPlanRunDefinition = {
-    testPlanID?: number;
-    browsersToTest?: Array<Browser>;
+    /**
+     * Non-empty list of unique positive test plan IDs. A single-plan execution uses a one-item list.
+     */
+    testPlanIDs: Array<number>;
+    browsersToTest: Array<Browser>;
     completionNotification?: TestRunCompletionNotification;
 };
 
@@ -663,6 +666,18 @@ export type TestExecutionAccepted = {
     status?: TestExecutionStatus;
     message?: string;
     _links?: Links;
+};
+
+export type TestExecutionsAccepted = {
+    executions: Array<TestPlanExecutionAccepted>;
+};
+
+export type TestPlanExecutionAccepted = {
+    testPlanID: number;
+    executionId: string;
+    status: TestExecutionStatus;
+    message?: string;
+    _links: Links;
 };
 
 export type Position = {
@@ -2631,6 +2646,14 @@ export type RunTestErrors = {
     /**
      * RFC 9457 error response for REST resources
      */
+    404: Problem;
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    503: Problem;
+    /**
+     * RFC 9457 error response for REST resources
+     */
     default: Problem;
 };
 
@@ -2640,7 +2663,7 @@ export type RunTestResponses = {
     /**
      * Test execution accepted
      */
-    202: TestExecutionAccepted;
+    202: TestExecutionsAccepted;
 };
 
 export type RunTestResponse = RunTestResponses[keyof RunTestResponses];

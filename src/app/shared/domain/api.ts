@@ -73,7 +73,7 @@ export function writableBody(operation: string, value: unknown): unknown {
       return writablePlan(value as PlanDraft);
     case 'runTest': {
       const run = value as RunDraft;
-      return {testPlanID:run.testPlanID,browsersToTest:run.browsersToTest?.slice(),
+      return {testPlanIDs:run.testPlanIDs?.slice(),browsersToTest:run.browsersToTest?.slice(),
         completionNotification:run.completionNotification ?
           {emailEnabled:run.completionNotification.emailEnabled,
             recipientEmails:run.completionNotification.recipientEmails?.slice()} :

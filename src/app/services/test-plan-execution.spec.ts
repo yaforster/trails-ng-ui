@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { expect, it, vi } from 'vitest';
+import { Browser } from '../generated/hateoas/types.gen';
 import { ApiTransport } from './api-transport';
 import { ExecutionEvents } from './execution-events';
 import { TestPlanExecution } from './test-plan-execution';
@@ -12,7 +13,7 @@ it.each([
 ] as const)('reports the persisted %s result after the terminal event', async (indicator, message, kind) => {
   const id = '8b8d777b-1234-4321-aaaa-987654321000';
   const request = vi.fn().mockResolvedValueOnce({
-    status: 202, data: { executionId: id, _links: { events: { href: '/events' } } },
+    status: 202, data: { executions: [{testPlanID: 1, executionId: id, _links: { events: { href: '/events' } } }] },
   }).mockResolvedValueOnce({ data: { indicator } });
   const follow = vi.fn(async function* () {
     yield { kind: 'started' as const, executionId: id };
@@ -24,7 +25,7 @@ it.each([
     { provide: ExecutionEvents, useValue: { follow } },
   ] });
   const service = TestBed.inject(TestPlanExecution);
-  await service.start({ testPlanID: 1 });
+  await service.start({ testPlanIDs: [1], browsersToTest: [Browser.CHROME] });
   await vi.waitFor(() => {
     if (service.notices()[0]?.message !== message) {
       throw new Error('The terminal execution notice has not arrived yet.');
@@ -40,20 +41,46 @@ it('reports technical failure from the terminal event', async () => {
   const id = '8b8d777b-1234-4321-aaaa-987654321000';
   TestBed.configureTestingModule({ providers: [
     { provide: ApiTransport, useValue: { request: vi.fn().mockResolvedValue({
-      status: 202, data: { executionId: id, _links: { events: { href: '/events' } } },
+      status: 202, data: { executions: [{testPlanID: 1, executionId: id, _links: { events: { href: '/events' } } }] },
     }) } },
     { provide: ExecutionEvents, useValue: { follow: async function* () {
       yield { kind: 'failed', executionId: id, outcome: 'TECHNICAL_FAILURE', error: { code: 'TECHNICAL_FAILURE', message: 'failed' } };
     } } },
   ] });
   const service = TestBed.inject(TestPlanExecution);
-  await service.start({ testPlanID: 1 });
+  await service.start({ testPlanIDs: [1], browsersToTest: [Browser.CHROME] });
   await vi.waitFor(() => expect(service.notices()[0].kind).toBe('danger'));
+});
+
+it('starts each accepted plan as an independently monitored execution', async () => {
+  const firstExecution = 'execution-one';
+  const secondExecution = 'execution-two';
+  const request = vi.fn().mockResolvedValue({status: 202, data: {executions: [
+    {testPlanID: 1, executionId: firstExecution, _links: {events: {href: '/events/one'}}},
+    {testPlanID: 2, executionId: secondExecution, _links: {events: {href: '/events/two'}}},
+  ]}});
+  const follow = vi.fn(async function* (id: string, href: string) {
+    if (!href) throw new Error('An event stream link is required.');
+    yield {kind: 'failed' as const, executionId: id, outcome: 'TECHNICAL_FAILURE' as const};
+  });
+  TestBed.configureTestingModule({providers: [
+    {provide: ApiTransport, useValue: {request}},
+    {provide: ExecutionEvents, useValue: {follow}},
+  ]});
+
+  const execution = TestBed.inject(TestPlanExecution);
+  await execution.start({testPlanIDs: [1, 2], browsersToTest: [Browser.CHROME]});
+  await vi.waitFor(() => expect(execution.notices()).toHaveLength(2));
+
+  expect(JSON.parse(request.mock.calls[0][0].body as string)).toMatchObject({testPlanIDs: [1, 2]});
+  expect(follow.mock.calls.map(([id, href]) => [id, href])).toEqual([
+    [firstExecution, '/events/one'], [secondExecution, '/events/two'],
+  ]);
 });
 
 it('provides a scoped result link from the persisted result after completion', async () => {
   const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
-    executionId: 'execution', _links: {events: {href: '/events'}},
+    executions: [{testPlanID: 1, executionId: 'execution', _links: {events: {href: '/events'}}}],
   }}).mockResolvedValueOnce({data: {id: 42, applicationId: 7, stageId: 9, indicator: 'SUCCESS'}});
   TestBed.configureTestingModule({providers: [
     {provide: ApiTransport, useValue: {request}},
@@ -62,13 +89,13 @@ it('provides a scoped result link from the persisted result after completion', a
     }}},
   ]});
   const execution = TestBed.inject(TestPlanExecution);
-  await execution.start({testPlanID: 1});
+  await execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   await vi.waitFor(() => expect(execution.notices()[0].resultRoute).toEqual(['/test-results', 7, 9, 42]));
 });
 
 it('offers the persisted result after a technical failure', async () => {
   const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
-    executionId: 'execution', _links: {events: {href: '/events'}},
+    executions: [{testPlanID: 1, executionId: 'execution', _links: {events: {href: '/events'}}}],
   }}).mockResolvedValueOnce({data: {id: 42, applicationId: 7, stageId: 9, indicator: 'FAILURE'}});
   TestBed.configureTestingModule({providers: [
     {provide: ApiTransport, useValue: {request}},
@@ -77,14 +104,14 @@ it('offers the persisted result after a technical failure', async () => {
     }}},
   ]});
   const execution = TestBed.inject(TestPlanExecution);
-  await execution.start({testPlanID: 1});
+  await execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   await vi.waitFor(() => expect(execution.notices()[0]).toMatchObject({kind: 'danger',
     resultRoute: ['/test-results', 7, 9, 42]}));
 });
 
 it('keeps the technical failure message if its persisted result cannot be loaded', async () => {
   const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
-    executionId: 'execution', _links: {events: {href: '/events'}},
+    executions: [{testPlanID: 1, executionId: 'execution', _links: {events: {href: '/events'}}}],
   }}).mockRejectedValueOnce(Error('unavailable'));
   TestBed.configureTestingModule({providers: [
     {provide: ApiTransport, useValue: {request}},
@@ -93,7 +120,7 @@ it('keeps the technical failure message if its persisted result cannot be loaded
     }}},
   ]});
   const execution = TestBed.inject(TestPlanExecution);
-  await execution.start({testPlanID: 1});
+  await execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   await vi.waitFor(() => expect(execution.notices()[0]).toMatchObject({kind: 'danger',
     message: 'Test execution failed due to a technical error.'}));
 });
@@ -111,9 +138,9 @@ it('uses the original context and event ID when the completion has no result lin
   const context = TestBed.inject(WorkspaceContext);
   context.select(7, 9);
   const execution = TestBed.inject(TestPlanExecution);
-  const started = execution.start({testPlanID: 1});
+  const started = execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   context.select(2, 3);
-  accept({status: 202, data: {executionId: 'execution', _links: {events: {href: '/events'}}}});
+  accept({status: 202, data: {executions: [{testPlanID: 1, executionId: 'execution', _links: {events: {href: '/events'}}}]}});
   await started;
   await vi.waitFor(() => {
     if (!execution.notices()[0]?.resultRoute) {
@@ -129,7 +156,7 @@ it('uses the original context and event ID when the completion has no result lin
 
 it('keeps a result link when the completed run cannot be fetched', async () => {
   const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
-    executionId: 'execution', _links: {events: {href: '/events'}},
+    executions: [{testPlanID: 1, executionId: 'execution', _links: {events: {href: '/events'}}}],
   }}).mockRejectedValueOnce(Error('unavailable'));
   TestBed.configureTestingModule({providers: [
     {provide: ApiTransport, useValue: {request}},
@@ -137,7 +164,7 @@ it('keeps a result link when the completed run cannot be fetched', async () => {
   ]});
   TestBed.inject(WorkspaceContext).select(7, 9);
   const execution = TestBed.inject(TestPlanExecution);
-  await execution.start({testPlanID: 1});
+  await execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   await vi.waitFor(() => expect(execution.notices()[0]).toMatchObject({kind: 'warning',
     resultRoute: ['/test-results', 7, 9, 42]}));
 });
@@ -151,9 +178,9 @@ it('does not resume monitoring when an acceptance arrives after session cleanup'
     {provide: ExecutionEvents, useValue: {follow}},
   ]});
   const execution = TestBed.inject(TestPlanExecution);
-  const started = execution.start({testPlanID: 1});
+  const started = execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   execution.clear();
-  accept({status: 202, data: {executionId: 'old', _links: {events: {href: '/events'}}}});
+  accept({status: 202, data: {executions: [{testPlanID: 1, executionId: 'old', _links: {events: {href: '/events'}}}]}});
   await started;
   expect({ followCount: follow.mock.calls.length, notices: execution.notices() })
     .toEqual({ followCount: 0, notices: [] });
@@ -163,14 +190,14 @@ it('aborts monitoring and suppresses a late result after session cleanup', async
   let finish!: (value: unknown) => void;
   const pending = new Promise(resolve => { finish = resolve; });
   const request = vi.fn().mockResolvedValueOnce({status: 202, data: {
-    executionId: 'old', _links: {events: {href: '/events'}},
+    executions: [{testPlanID: 1, executionId: 'old', _links: {events: {href: '/events'}}}],
   }}).mockReturnValueOnce(pending);
   TestBed.configureTestingModule({providers: [
     {provide: ApiTransport, useValue: {request}},
     {provide: ExecutionEvents, useValue: {follow: async function* () { yield {kind: 'completed', result: '/result'}; }}},
   ]});
   const execution = TestBed.inject(TestPlanExecution);
-  await execution.start({testPlanID: 1});
+  await execution.start({testPlanIDs: [1], browsersToTest: [Browser.CHROME]});
   await vi.waitFor(() => {
     if (request.mock.calls.length < 2) {
       throw new Error('The result request has not started yet.');

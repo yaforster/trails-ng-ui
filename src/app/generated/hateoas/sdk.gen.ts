@@ -652,7 +652,7 @@ export const downloadArtifactInTestPath = <ThrowOnError extends boolean = false>
 /**
  * Start test execution asynchronously
  *
- * Completion email requires explicit emailEnabled=true and available delivery. Invalid or unavailable notification requests return HTTP 400 validation errors before execution. Acceptance is not mail delivery.
+ * Completion email requires explicit emailEnabled=true and available delivery. Invalid or unavailable notification requests return HTTP 400 validation errors before execution. All requested test plan IDs are validated before any run is started. The IDs must be a non-empty list of unique positive values. A request exceeding configured outstanding-run capacity returns HTTP 400; temporary capacity exhaustion returns HTTP 503 and starts no runs. Each accepted test plan has an independent execution ID and event stream. Acceptance is not mail delivery.
  */
 export const runTest = <ThrowOnError extends boolean = false>(options: Options<RunTestData, ThrowOnError>) => (options.client ?? client).post<RunTestResponses, RunTestErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
