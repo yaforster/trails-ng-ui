@@ -17,6 +17,7 @@ export interface CatalogueRow {
   locatorString?: string;
   version?: string;
   deployedAt?: string;
+  tags?: Array<{ id: number; label: string }>;
 }
 export interface CatalogueSelection {
   applicationId: number | null;
@@ -79,7 +80,7 @@ export class CatalogueWorkspace {
   selectView(section: string, results: boolean): void {
     const current = this.view();
     if (current.section === section && current.results === results) return;
-    this.view.set({ section, results });
+    this.view.set({ ...current, section, results });
   }
 
   reload(): void {
@@ -187,6 +188,7 @@ export class CatalogueWorkspace {
       case 'elements': return this.loadSelectedCatalogue(this.data.elementCatalogue(applicationId, stageId), request);
       case 'plans': return this.loadSelectedCatalogue(this.data.testPlanCatalogue(applicationId, stageId), request);
       case 'deployments': return this.loadSelectedCatalogue(this.data.deployments(applicationId, stageId), request);
+      case 'tags': return [];
       default: return this.loadSelectedCatalogue(this.data.testDataCatalogue(), request);
     }
   }

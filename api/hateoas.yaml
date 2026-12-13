@@ -195,6 +195,7 @@ paths:
                 $ref: '#/components/schemas/TestDataSet'
         default:
           $ref: '#/components/responses/ErrorResponse'
+
     get:
       tags:
         - test-data
@@ -292,6 +293,137 @@ paths:
         default:
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/tags:
+    put:
+      tags:
+        - tag
+      summary: Create a global tag
+      operationId: createTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagDefinition'
+      responses:
+        '201':
+          description: Created tag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResource'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    get:
+      tags:
+        - tag
+      summary: List global tags
+      operationId: listTags
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/IncludeRetired'
+        - $ref: '#/components/parameters/SearchQuery'
+      responses:
+        '200':
+          description: A page of global tags
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedTag'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/tags/{tagId}:
+    parameters:
+      - $ref: '#/components/parameters/TagId'
+    get:
+      tags:
+        - tag
+      summary: Get a global tag
+      operationId: getTag
+      responses:
+        '200':
+          description: The requested tag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResource'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    put:
+      tags:
+        - tag
+      summary: Replace a global tag's editable fields
+      operationId: updateTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagDefinition'
+      responses:
+        '200':
+          description: Updated tag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResource'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      tags:
+        - tag
+      summary: Retire a global tag
+      description: Retire the tag and remove all test-plan assignments while preserving result assignments.
+      operationId: retireTag
+      responses:
+        '200':
+          description: Retirement outcome
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseDeletionResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/tags/{tagId}/restore:
+    post:
+      tags:
+        - tag
+      summary: Restore a retired global tag
+      operationId: restoreTag
+      parameters:
+        - $ref: '#/components/parameters/TagId'
+      responses:
+        '200':
+          description: Restore outcome
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatabaseDeletionResult'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/tags/{tagId}/testPlans:
+    get:
+      tags:
+        - tag
+      summary: List test plans currently assigned to a tag
+      operationId: listTagTestPlans
+      parameters:
+        - $ref: '#/components/parameters/TagId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: A page of all affected plans, including retired plans
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedTagTestPlan'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
   /api/applications:
     put:
       tags:
@@ -818,6 +950,8 @@ paths:
         - $ref: '#/components/parameters/StageId'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/TagIds'
+        - $ref: '#/components/parameters/TagMatch'
       responses:
         '200':
           description: A page of test runs
@@ -864,6 +998,8 @@ paths:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
         - $ref: '#/components/parameters/IncludeRetired'
+        - $ref: '#/components/parameters/TagIds'
+        - $ref: '#/components/parameters/TagMatch'
       responses:
         '200':
           description: A page of test plans
@@ -871,6 +1007,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedTestPlans'
+        default:
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/applications/{applicationId}/stages/{stageId}/testPlans/{testPlanId}/tags:
+    put:
+      tags:
+        - testPlan
+      summary: Replace a test plan's tag assignments
+      description: Assigns the complete desired set of active global tags atomically.
+      operationId: replaceTestPlanTags
+      parameters:
+        - $ref: '#/components/parameters/ApplicationId'
+        - $ref: '#/components/parameters/StageId'
+        - $ref: '#/components/parameters/TestPlanId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestPlanTagAssignment'
+      responses:
+        '200':
+          description: The updated test-plan tag assignments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagReferences'
         default:
           $ref: '#/components/responses/ErrorResponse'
 
@@ -1364,6 +1527,36 @@ components:
         type: boolean
         default: false
 
+    SearchQuery:
+      name: search
+      in: query
+      description: Case-insensitive search across tag ID, label, and description.
+      schema:
+        type: string
+
+    TagIds:
+      name: tagIds
+      in: query
+      style: form
+      explode: true
+      description: Filter by one or more tag identifiers.
+      schema:
+        type: array
+        uniqueItems: true
+        items:
+          type: integer
+          format: int64
+          minimum: 1
+
+    TagMatch:
+      name: tagMatch
+      in: query
+      description: ANY matches at least one selected tag; ALL matches every selected tag.
+      schema:
+        type: string
+        enum: [ANY, ALL]
+        default: ANY
+
     ExecutionId:
       name: executionId
       in: path
@@ -1374,6 +1567,14 @@ components:
 
     TestDataId:
       name: testDataId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+
+    TagId:
+      name: tagId
       in: path
       required: true
       schema:
@@ -1606,8 +1807,115 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TestPlanGroup'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagReference'
         _links:
           $ref: '#/components/schemas/Links'
+
+    TagReference:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        label:
+          type: string
+
+    TagDefinition:
+      type: object
+      required: [label]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Outer whitespace is removed and labels are unique without case sensitivity.
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional user-maintained meaning or retirement context.
+
+    TagResource:
+      allOf:
+        - $ref: '#/components/schemas/TagReference'
+        - type: object
+          properties:
+            description:
+              type: string
+            retired:
+              type: boolean
+            _links:
+              $ref: '#/components/schemas/Links'
+
+    PagedTag:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/TagResource'
+            _links:
+              $ref: '#/components/schemas/Links'
+
+    TestPlanTagAssignment:
+      type: object
+      required: [tagIds]
+      properties:
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+
+    TagReferences:
+      type: object
+      required: [tags]
+      properties:
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagReference'
+
+    PagedTagTestPlan:
+      allOf:
+        - $ref: '#/components/schemas/PageMetadata'
+        - type: object
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/TagAffectedTestPlan'
+            _links:
+              $ref: '#/components/schemas/Links'
+
+    TagAffectedTestPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        label:
+          type: string
+        applicationId:
+          type: integer
+          format: int64
+        applicationLabel:
+          type: string
+        stageId:
+          type: integer
+          format: int64
+        stageLabel:
+          type: string
+        retired:
+          type: boolean
 
     PagedApplication:
       allOf:
@@ -1933,6 +2241,10 @@ components:
           format: int64
         label:
           type: string
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagReference'
         _links:
           $ref: '#/components/schemas/Links'
 
@@ -2577,6 +2889,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TestPlanGroup'
+        tagIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
     TestPlanGroup:
       type: object
       required:
@@ -2879,6 +3198,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TestPlanGroup'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagReference'
         _links:
           $ref: '#/components/schemas/Links'
 

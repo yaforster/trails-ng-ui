@@ -1,0 +1,8 @@
+:host { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.tags-toolbar { align-items: center; margin-bottom: var(--space-sm); }
+.tags-toolbar h2 { display: inline-flex; align-items: center; gap: var(--space-xs); margin: 0; }
+.filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--layout-gap); margin-bottom: var(--space-sm); }
+.tags-grid { flex: 1 1 auto; min-height: 0; }
+.actions-cell { text-align: right; }
+.action-buttons { display: flex; justify-content: flex-end; gap: var(--space-xs); }
+clr-datagrid { min-height: 12rem; }

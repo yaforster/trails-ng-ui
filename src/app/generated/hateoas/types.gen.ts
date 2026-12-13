@@ -80,7 +80,58 @@ export type TestPlan = {
     label?: string;
     retired?: boolean;
     groups?: Array<TestPlanGroup>;
+    tags?: Array<TagReference>;
     _links?: Links;
+};
+
+export type TagReference = {
+    id: number;
+    label: string;
+};
+
+export type TagDefinition = {
+    /**
+     * Outer whitespace is removed and labels are unique without case sensitivity.
+     */
+    label: string;
+    /**
+     * Optional user-maintained meaning or retirement context.
+     */
+    description?: string;
+};
+
+export type TagResource = TagReference & {
+    description?: string;
+    retired?: boolean;
+    _links?: Links;
+};
+
+export type PagedTag = PageMetadata & {
+    items?: Array<TagResource>;
+    _links?: Links;
+};
+
+export type TestPlanTagAssignment = {
+    tagIds: Array<number>;
+};
+
+export type TagReferences = {
+    tags: Array<TagReference>;
+};
+
+export type PagedTagTestPlan = PageMetadata & {
+    items?: Array<TagAffectedTestPlan>;
+    _links?: Links;
+};
+
+export type TagAffectedTestPlan = {
+    id?: number;
+    label?: string;
+    applicationId?: number;
+    applicationLabel?: string;
+    stageId?: number;
+    stageLabel?: string;
+    retired?: boolean;
 };
 
 export type PagedApplication = PageMetadata & {
@@ -231,6 +282,7 @@ export type TestRunResult = {
     applicationId?: number;
     stageId?: number;
     label?: string;
+    tags?: Array<TagReference>;
     _links?: Links;
 };
 
@@ -618,6 +670,7 @@ export type TestPlanDefinition = {
     label?: string;
     testSteps?: Array<ActionDefinition>;
     groups?: Array<TestPlanGroup>;
+    tagIds?: Array<number>;
 };
 
 export type TestPlanGroup = {
@@ -782,6 +835,7 @@ export type PersistedTestPlan = {
     label?: string;
     retired?: boolean;
     groups?: Array<TestPlanGroup>;
+    tags?: Array<TagReference>;
     _links?: Links;
 };
 
@@ -854,9 +908,31 @@ export type Size = number;
  */
 export type IncludeRetired = boolean;
 
+/**
+ * Case-insensitive search across tag ID, label, and description.
+ */
+export type SearchQuery = string;
+
+/**
+ * Filter by one or more tag identifiers.
+ */
+export type TagIds = Array<number>;
+
+/**
+ * ANY matches at least one selected tag; ALL matches every selected tag.
+ */
+export const TagMatch = { ANY: 'ANY', ALL: 'ALL' } as const;
+
+/**
+ * ANY matches at least one selected tag; ALL matches every selected tag.
+ */
+export type TagMatch = typeof TagMatch[keyof typeof TagMatch];
+
 export type ExecutionId = string;
 
 export type TestDataId = number;
+
+export type TagId = number;
 
 export type DeploymentId = number;
 
@@ -1261,6 +1337,205 @@ export type RestoreTestDataResponses = {
 };
 
 export type RestoreTestDataResponse = RestoreTestDataResponses[keyof RestoreTestDataResponses];
+
+export type ListTagsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        size?: number;
+        /**
+         * Include retired entities in read responses when true.
+         */
+        includeRetired?: boolean;
+        /**
+         * Case-insensitive search across tag ID, label, and description.
+         */
+        search?: string;
+    };
+    url: '/api/tags';
+};
+
+export type ListTagsErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type ListTagsError = ListTagsErrors[keyof ListTagsErrors];
+
+export type ListTagsResponses = {
+    /**
+     * A page of global tags
+     */
+    200: PagedTag;
+};
+
+export type ListTagsResponse = ListTagsResponses[keyof ListTagsResponses];
+
+export type CreateTagData = {
+    body: TagDefinition;
+    path?: never;
+    query?: never;
+    url: '/api/tags';
+};
+
+export type CreateTagErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type CreateTagError = CreateTagErrors[keyof CreateTagErrors];
+
+export type CreateTagResponses = {
+    /**
+     * Created tag
+     */
+    201: TagResource;
+};
+
+export type CreateTagResponse = CreateTagResponses[keyof CreateTagResponses];
+
+export type RetireTagData = {
+    body?: never;
+    path: {
+        tagId: number;
+    };
+    query?: never;
+    url: '/api/tags/{tagId}';
+};
+
+export type RetireTagErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type RetireTagError = RetireTagErrors[keyof RetireTagErrors];
+
+export type RetireTagResponses = {
+    /**
+     * Retirement outcome
+     */
+    200: DatabaseDeletionResult;
+};
+
+export type RetireTagResponse = RetireTagResponses[keyof RetireTagResponses];
+
+export type GetTagData = {
+    body?: never;
+    path: {
+        tagId: number;
+    };
+    query?: never;
+    url: '/api/tags/{tagId}';
+};
+
+export type GetTagErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type GetTagError = GetTagErrors[keyof GetTagErrors];
+
+export type GetTagResponses = {
+    /**
+     * The requested tag
+     */
+    200: TagResource;
+};
+
+export type GetTagResponse = GetTagResponses[keyof GetTagResponses];
+
+export type UpdateTagData = {
+    body: TagDefinition;
+    path: {
+        tagId: number;
+    };
+    query?: never;
+    url: '/api/tags/{tagId}';
+};
+
+export type UpdateTagErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type UpdateTagError = UpdateTagErrors[keyof UpdateTagErrors];
+
+export type UpdateTagResponses = {
+    /**
+     * Updated tag
+     */
+    200: TagResource;
+};
+
+export type UpdateTagResponse = UpdateTagResponses[keyof UpdateTagResponses];
+
+export type RestoreTagData = {
+    body?: never;
+    path: {
+        tagId: number;
+    };
+    query?: never;
+    url: '/api/tags/{tagId}/restore';
+};
+
+export type RestoreTagErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type RestoreTagError = RestoreTagErrors[keyof RestoreTagErrors];
+
+export type RestoreTagResponses = {
+    /**
+     * Restore outcome
+     */
+    200: DatabaseDeletionResult;
+};
+
+export type RestoreTagResponse = RestoreTagResponses[keyof RestoreTagResponses];
+
+export type ListTagTestPlansData = {
+    body?: never;
+    path: {
+        tagId: number;
+    };
+    query?: {
+        page?: number;
+        size?: number;
+    };
+    url: '/api/tags/{tagId}/testPlans';
+};
+
+export type ListTagTestPlansErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type ListTagTestPlansError = ListTagTestPlansErrors[keyof ListTagTestPlansErrors];
+
+export type ListTagTestPlansResponses = {
+    /**
+     * A page of all affected plans, including retired plans
+     */
+    200: PagedTagTestPlan;
+};
+
+export type ListTagTestPlansResponse = ListTagTestPlansResponses[keyof ListTagTestPlansResponses];
 
 export type ListApplicationsData = {
     body?: never;
@@ -1956,6 +2231,14 @@ export type ListTestRunsData = {
     query?: {
         page?: number;
         size?: number;
+        /**
+         * Filter by one or more tag identifiers.
+         */
+        tagIds?: Array<number>;
+        /**
+         * ANY matches at least one selected tag; ALL matches every selected tag.
+         */
+        tagMatch?: 'ANY' | 'ALL';
     };
     url: '/api/applications/{applicationId}/stages/{stageId}/testruns';
 };
@@ -1991,6 +2274,14 @@ export type ListTestPlansData = {
          * Include retired entities in read responses when true.
          */
         includeRetired?: boolean;
+        /**
+         * Filter by one or more tag identifiers.
+         */
+        tagIds?: Array<number>;
+        /**
+         * ANY matches at least one selected tag; ALL matches every selected tag.
+         */
+        tagMatch?: 'ANY' | 'ALL';
     };
     url: '/api/applications/{applicationId}/stages/{stageId}/testPlans';
 };
@@ -2040,6 +2331,35 @@ export type CreateNewTestPlanResponses = {
 };
 
 export type CreateNewTestPlanResponse = CreateNewTestPlanResponses[keyof CreateNewTestPlanResponses];
+
+export type ReplaceTestPlanTagsData = {
+    body: TestPlanTagAssignment;
+    path: {
+        applicationId: number;
+        stageId: number;
+        testPlanId: number;
+    };
+    query?: never;
+    url: '/api/applications/{applicationId}/stages/{stageId}/testPlans/{testPlanId}/tags';
+};
+
+export type ReplaceTestPlanTagsErrors = {
+    /**
+     * RFC 9457 error response for REST resources
+     */
+    default: Problem;
+};
+
+export type ReplaceTestPlanTagsError = ReplaceTestPlanTagsErrors[keyof ReplaceTestPlanTagsErrors];
+
+export type ReplaceTestPlanTagsResponses = {
+    /**
+     * The updated test-plan tag assignments
+     */
+    200: TagReferences;
+};
+
+export type ReplaceTestPlanTagsResponse = ReplaceTestPlanTagsResponses[keyof ReplaceTestPlanTagsResponses];
 
 export type DeleteTestPlanData = {
     body?: never;

@@ -20,7 +20,7 @@ it.each(['/', '/preview', '/live'])('opens the live catalogue from %s', async ur
   const navigationState = { buttonCount: buttons?.length, allButtonsDisabled: Array.from(buttons ?? []).every(button => button.disabled) };
 
   expect({ currentUrl, pageTitle, navigationState }).toEqual({
-    currentUrl: '/data', pageTitle: 'Data management', navigationState: { buttonCount: 4, allButtonsDisabled: true },
+    currentUrl: '/data', pageTitle: 'Data management', navigationState: { buttonCount: 5, allButtonsDisabled: false },
   });
 });
 
@@ -79,6 +79,6 @@ it('keeps the tree mounted across application, section and record links', async 
 
   expect({ hasApplicationIcon, applicationRemainsMounted, stageLabel, hasStageIcon, enabledSectionCount,
     stageSelected, recordIdIsVisible }).toEqual({ hasApplicationIcon: true, applicationRemainsMounted: true,
-    stageLabel: 'Stage 2', hasStageIcon: true, enabledSectionCount: 4, stageSelected: true,
+    stageLabel: 'Stage 2', hasStageIcon: true, enabledSectionCount: 5, stageSelected: true,
     recordIdIsVisible: true });
 });

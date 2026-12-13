@@ -18,6 +18,7 @@ export interface CataloguePage<T> {
   records: T[];
   creationHref: string | null;
 }
+export interface TagFilterRequest { tagIds: number[]; tagMatch: 'ANY' | 'ALL' }
 
 const PAGE_SIZE = 100;
 const endpoints = {
@@ -79,8 +80,8 @@ export class DataManagement {
     return this.elementCatalogue(applicationId, stageId).then(catalogue => catalogue.records);
   }
 
-  async testPlanCatalogue(applicationId: number, stageId: number): Promise<CataloguePage<TestPlan>> {
-    return this.catalogue(bindStageEndpoint(endpoints.plans, applicationId, stageId), true);
+  async testPlanCatalogue(applicationId: number, stageId: number, tagFilter?: TagFilterRequest): Promise<CataloguePage<TestPlan>> {
+    return this.catalogue(bindStageEndpoint(endpoints.plans, applicationId, stageId), true, tagFilter);
   }
 
   plans(applicationId: number, stageId: number): Promise<TestPlan[]> {
@@ -99,19 +100,20 @@ export class DataManagement {
     return this.testDataCatalogue().then(catalogue => catalogue.records);
   }
 
-  testRuns(applicationId: number, stageId: number): Promise<PersistedTestRunResult[]> {
-    return this.pages(bindStageEndpoint(endpoints.testRuns, applicationId, stageId));
+  testRuns(applicationId: number, stageId: number, tagFilter?: TagFilterRequest): Promise<PersistedTestRunResult[]> {
+    return this.pages(bindStageEndpoint(endpoints.testRuns, applicationId, stageId), false, () => undefined, tagFilter);
   }
 
   private async pages<T>(
     resource: string,
     includeRetired = false,
     firstPageLoaded: (page: Page<T>) => void = () => undefined,
+    tagFilter?: TagFilterRequest,
   ): Promise<T[]> {
     const records: T[] = [];
     for (let page = 0; ; page++) {
       const response = await this.api.request<Page<T>>({
-        path: this.pagePath(resource, page, includeRetired),
+        path: this.pagePath(resource, page, includeRetired, tagFilter),
       });
       const pageData = response.data;
       const totalPages = pageData.totalPages;
@@ -125,11 +127,11 @@ export class DataManagement {
     }
   }
 
-  private async catalogue<T>(resource: string, includeRetired = false): Promise<CataloguePage<T>> {
+  private async catalogue<T>(resource: string, includeRetired = false, tagFilter?: TagFilterRequest): Promise<CataloguePage<T>> {
     let creationHref: string | null = null;
     const records = await this.pages<T>(resource, includeRetired, page => {
       creationHref = this.advertisedCreationHref(page._links);
-    });
+    }, tagFilter);
     return {records, creationHref};
   }
 
@@ -141,9 +143,11 @@ export class DataManagement {
       : null;
   }
 
-  private pagePath(resource: string, page: number, includeRetired: boolean): string {
+  private pagePath(resource: string, page: number, includeRetired: boolean, tagFilter?: TagFilterRequest): string {
     const query = new URLSearchParams({ page: String(page), size: String(PAGE_SIZE) });
     if (includeRetired) query.set('includeRetired', 'true');
+    for (const id of tagFilter?.tagIds ?? []) query.append('tagIds', String(id));
+    if (tagFilter?.tagIds.length) query.set('tagMatch', tagFilter.tagMatch);
     return `${resource}?${query.toString()}`;
   }
 }

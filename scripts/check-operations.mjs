@@ -15,6 +15,6 @@ const generated = await readFile('src/app/generated/hateoas/sdk.gen.ts', 'utf8')
 const operationIds = Object.values(authoritative.paths).flatMap(methods =>
   Object.values(methods).filter(operation => operation.operationId).map(operation => operation.operationId));
 const exports = [...generated.matchAll(/^export const (\w+) =/gm)].map(([, name]) => name);
-assert.equal(operationIds.length, 60, 'SDK contract must enumerate 60 operations');
+assert.equal(operationIds.length, 68, 'SDK contract must enumerate 68 operations');
 assert.deepEqual([...exports].sort(), [...operationIds].sort(), 'generated operation inventory');
 console.log(`Verified ${operationIds.length} generated REST operations against the authoritative SDK source`);

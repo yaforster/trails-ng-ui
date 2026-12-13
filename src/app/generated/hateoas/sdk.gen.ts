@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateNewApplicationData, CreateNewApplicationErrors, CreateNewApplicationResponses, CreateNewElementData, CreateNewElementErrors, CreateNewElementResponses, CreateNewStageData, CreateNewStageErrors, CreateNewStageResponses, CreateNewTestDataData, CreateNewTestDataErrors, CreateNewTestDataResponses, CreateNewTestPlanData, CreateNewTestPlanErrors, CreateNewTestPlanResponses, DeleteApplicationData, DeleteApplicationErrors, DeleteApplicationResponses, DeleteElementData, DeleteElementErrors, DeleteElementResponses, DeleteElementScreenshotData, DeleteElementScreenshotErrors, DeleteElementScreenshotResponses, DeleteProfilePictureData, DeleteProfilePictureErrors, DeleteProfilePictureResponses, DeleteStageData, DeleteStageErrors, DeleteStageResponses, DeleteTestDataData, DeleteTestDataErrors, DeleteTestDataResponses, DeleteTestPlanData, DeleteTestPlanErrors, DeleteTestPlanResponses, DeleteUserDataData, DeleteUserDataErrors, DeleteUserDataResponses, DownloadActionResultScreenshotInTestPathData, DownloadActionResultScreenshotInTestPathErrors, DownloadActionResultScreenshotInTestPathResponses, DownloadArtifactInTestPathData, DownloadArtifactInTestPathErrors, DownloadArtifactInTestPathResponses, GetActionsData, GetActionsErrors, GetActionsResponses, GetApplicationData, GetApplicationErrors, GetApplicationResponses, GetBrowserResultInTestRunData, GetBrowserResultInTestRunErrors, GetBrowserResultInTestRunResponses, GetDeploymentData, GetDeploymentErrors, GetDeploymentResponses, GetElementData, GetElementErrors, GetElementResponses, GetElementScreenshotData, GetElementScreenshotErrors, GetElementScreenshotResponses, GetPathResultInTestSetData, GetPathResultInTestSetErrors, GetPathResultInTestSetResponses, GetProfileData, GetProfileErrors, GetProfilePictureData, GetProfilePictureErrors, GetProfilePictureResponses, GetProfileResponses, GetStageData, GetStageErrors, GetStageResponses, GetTestDataData, GetTestDataErrors, GetTestDataResponses, GetTestPlanData, GetTestPlanErrors, GetTestPlanResponses, GetTestRunData, GetTestRunErrors, GetTestRunHistoryData, GetTestRunHistoryErrors, GetTestRunHistoryResponses, GetTestRunResponses, GetTestRunStatisticsData, GetTestRunStatisticsErrors, GetTestRunStatisticsResponses, ListActionResultsChainInTestPathData, ListActionResultsChainInTestPathErrors, ListActionResultsChainInTestPathResponses, ListApplicationsData, ListApplicationsErrors, ListApplicationsResponses, ListArtifactsInTestPathData, ListArtifactsInTestPathErrors, ListArtifactsInTestPathResponses, ListBrowserResultsData, ListBrowserResultsErrors, ListBrowserResultsResponses, ListCapabilitiesData, ListCapabilitiesErrors, ListCapabilitiesResponses, ListDeploymentsData, ListDeploymentsErrors, ListDeploymentsResponses, ListElementsData, ListElementsErrors, ListElementsResponses, ListPathResultsInTestSetData, ListPathResultsInTestSetErrors, ListPathResultsInTestSetResponses, ListStagesData, ListStagesErrors, ListStagesResponses, ListTestDataData, ListTestDataErrors, ListTestDataResponses, ListTestPlansData, ListTestPlansErrors, ListTestPlansResponses, ListTestRunsData, ListTestRunsErrors, ListTestRunsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, PrintPathResultInTestSetData, PrintPathResultInTestSetErrors, PrintPathResultInTestSetResponses, PrintTestRunData, PrintTestRunErrors, PrintTestRunResponses, PrintTestSetResultInTestRunData, PrintTestSetResultInTestRunErrors, PrintTestSetResultInTestRunResponses, PromoteElementData, PromoteElementErrors, PromoteElementResponses, PromoteTestPlanData, PromoteTestPlanErrors, PromoteTestPlanResponses, ReportDeploymentData, ReportDeploymentErrors, ReportDeploymentResponses, RestoreApplicationData, RestoreApplicationErrors, RestoreApplicationResponses, RestoreElementData, RestoreElementErrors, RestoreElementResponses, RestoreStageData, RestoreStageErrors, RestoreStageResponses, RestoreTestDataData, RestoreTestDataErrors, RestoreTestDataResponses, RestoreTestPlanData, RestoreTestPlanErrors, RestoreTestPlanResponses, RunTestData, RunTestErrors, RunTestResponses, UpdateElementData, UpdateElementErrors, UpdateElementResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfilePictureData, UpdateProfilePictureErrors, UpdateProfilePictureResponses, UpdateProfileResponses, UpdateTestDataData, UpdateTestDataErrors, UpdateTestDataResponses, UploadElementScreenshotData, UploadElementScreenshotErrors, UploadElementScreenshotResponses } from './types.gen';
+import type { CreateNewApplicationData, CreateNewApplicationErrors, CreateNewApplicationResponses, CreateNewElementData, CreateNewElementErrors, CreateNewElementResponses, CreateNewStageData, CreateNewStageErrors, CreateNewStageResponses, CreateNewTestDataData, CreateNewTestDataErrors, CreateNewTestDataResponses, CreateNewTestPlanData, CreateNewTestPlanErrors, CreateNewTestPlanResponses, CreateTagData, CreateTagErrors, CreateTagResponses, DeleteApplicationData, DeleteApplicationErrors, DeleteApplicationResponses, DeleteElementData, DeleteElementErrors, DeleteElementResponses, DeleteElementScreenshotData, DeleteElementScreenshotErrors, DeleteElementScreenshotResponses, DeleteProfilePictureData, DeleteProfilePictureErrors, DeleteProfilePictureResponses, DeleteStageData, DeleteStageErrors, DeleteStageResponses, DeleteTestDataData, DeleteTestDataErrors, DeleteTestDataResponses, DeleteTestPlanData, DeleteTestPlanErrors, DeleteTestPlanResponses, DeleteUserDataData, DeleteUserDataErrors, DeleteUserDataResponses, DownloadActionResultScreenshotInTestPathData, DownloadActionResultScreenshotInTestPathErrors, DownloadActionResultScreenshotInTestPathResponses, DownloadArtifactInTestPathData, DownloadArtifactInTestPathErrors, DownloadArtifactInTestPathResponses, GetActionsData, GetActionsErrors, GetActionsResponses, GetApplicationData, GetApplicationErrors, GetApplicationResponses, GetBrowserResultInTestRunData, GetBrowserResultInTestRunErrors, GetBrowserResultInTestRunResponses, GetDeploymentData, GetDeploymentErrors, GetDeploymentResponses, GetElementData, GetElementErrors, GetElementResponses, GetElementScreenshotData, GetElementScreenshotErrors, GetElementScreenshotResponses, GetPathResultInTestSetData, GetPathResultInTestSetErrors, GetPathResultInTestSetResponses, GetProfileData, GetProfileErrors, GetProfilePictureData, GetProfilePictureErrors, GetProfilePictureResponses, GetProfileResponses, GetStageData, GetStageErrors, GetStageResponses, GetTagData, GetTagErrors, GetTagResponses, GetTestDataData, GetTestDataErrors, GetTestDataResponses, GetTestPlanData, GetTestPlanErrors, GetTestPlanResponses, GetTestRunData, GetTestRunErrors, GetTestRunHistoryData, GetTestRunHistoryErrors, GetTestRunHistoryResponses, GetTestRunResponses, GetTestRunStatisticsData, GetTestRunStatisticsErrors, GetTestRunStatisticsResponses, ListActionResultsChainInTestPathData, ListActionResultsChainInTestPathErrors, ListActionResultsChainInTestPathResponses, ListApplicationsData, ListApplicationsErrors, ListApplicationsResponses, ListArtifactsInTestPathData, ListArtifactsInTestPathErrors, ListArtifactsInTestPathResponses, ListBrowserResultsData, ListBrowserResultsErrors, ListBrowserResultsResponses, ListCapabilitiesData, ListCapabilitiesErrors, ListCapabilitiesResponses, ListDeploymentsData, ListDeploymentsErrors, ListDeploymentsResponses, ListElementsData, ListElementsErrors, ListElementsResponses, ListPathResultsInTestSetData, ListPathResultsInTestSetErrors, ListPathResultsInTestSetResponses, ListStagesData, ListStagesErrors, ListStagesResponses, ListTagsData, ListTagsErrors, ListTagsResponses, ListTagTestPlansData, ListTagTestPlansErrors, ListTagTestPlansResponses, ListTestDataData, ListTestDataErrors, ListTestDataResponses, ListTestPlansData, ListTestPlansErrors, ListTestPlansResponses, ListTestRunsData, ListTestRunsErrors, ListTestRunsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, PrintPathResultInTestSetData, PrintPathResultInTestSetErrors, PrintPathResultInTestSetResponses, PrintTestRunData, PrintTestRunErrors, PrintTestRunResponses, PrintTestSetResultInTestRunData, PrintTestSetResultInTestRunErrors, PrintTestSetResultInTestRunResponses, PromoteElementData, PromoteElementErrors, PromoteElementResponses, PromoteTestPlanData, PromoteTestPlanErrors, PromoteTestPlanResponses, ReplaceTestPlanTagsData, ReplaceTestPlanTagsErrors, ReplaceTestPlanTagsResponses, ReportDeploymentData, ReportDeploymentErrors, ReportDeploymentResponses, RestoreApplicationData, RestoreApplicationErrors, RestoreApplicationResponses, RestoreElementData, RestoreElementErrors, RestoreElementResponses, RestoreStageData, RestoreStageErrors, RestoreStageResponses, RestoreTagData, RestoreTagErrors, RestoreTagResponses, RestoreTestDataData, RestoreTestDataErrors, RestoreTestDataResponses, RestoreTestPlanData, RestoreTestPlanErrors, RestoreTestPlanResponses, RetireTagData, RetireTagErrors, RetireTagResponses, RunTestData, RunTestErrors, RunTestResponses, UpdateElementData, UpdateElementErrors, UpdateElementResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfilePictureData, UpdateProfilePictureErrors, UpdateProfilePictureResponses, UpdateProfileResponses, UpdateTagData, UpdateTagErrors, UpdateTagResponses, UpdateTestDataData, UpdateTestDataErrors, UpdateTestDataResponses, UploadElementScreenshotData, UploadElementScreenshotErrors, UploadElementScreenshotResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -172,6 +172,79 @@ export const updateTestData = <ThrowOnError extends boolean = false>(options: Op
 export const restoreTestData = <ThrowOnError extends boolean = false>(options: Options<RestoreTestDataData, ThrowOnError>) => (options.client ?? client).post<RestoreTestDataResponses, RestoreTestDataErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/test-data/{testDataId}/restore',
+    ...options
+});
+
+/**
+ * List global tags
+ */
+export const listTags = <ThrowOnError extends boolean = false>(options?: Options<ListTagsData, ThrowOnError>) => (options?.client ?? client).get<ListTagsResponses, ListTagsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags',
+    ...options
+});
+
+/**
+ * Create a global tag
+ */
+export const createTag = <ThrowOnError extends boolean = false>(options: Options<CreateTagData, ThrowOnError>) => (options.client ?? client).put<CreateTagResponses, CreateTagErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Retire a global tag
+ *
+ * Retire the tag and remove all test-plan assignments while preserving result assignments.
+ */
+export const retireTag = <ThrowOnError extends boolean = false>(options: Options<RetireTagData, ThrowOnError>) => (options.client ?? client).delete<RetireTagResponses, RetireTagErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags/{tagId}',
+    ...options
+});
+
+/**
+ * Get a global tag
+ */
+export const getTag = <ThrowOnError extends boolean = false>(options: Options<GetTagData, ThrowOnError>) => (options.client ?? client).get<GetTagResponses, GetTagErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags/{tagId}',
+    ...options
+});
+
+/**
+ * Replace a global tag's editable fields
+ */
+export const updateTag = <ThrowOnError extends boolean = false>(options: Options<UpdateTagData, ThrowOnError>) => (options.client ?? client).put<UpdateTagResponses, UpdateTagErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags/{tagId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Restore a retired global tag
+ */
+export const restoreTag = <ThrowOnError extends boolean = false>(options: Options<RestoreTagData, ThrowOnError>) => (options.client ?? client).post<RestoreTagResponses, RestoreTagErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags/{tagId}/restore',
+    ...options
+});
+
+/**
+ * List test plans currently assigned to a tag
+ */
+export const listTagTestPlans = <ThrowOnError extends boolean = false>(options: Options<ListTagTestPlansData, ThrowOnError>) => (options.client ?? client).get<ListTagTestPlansResponses, ListTagTestPlansErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/tags/{tagId}/testPlans',
     ...options
 });
 
@@ -459,6 +532,21 @@ export const listTestPlans = <ThrowOnError extends boolean = false>(options: Opt
 export const createNewTestPlan = <ThrowOnError extends boolean = false>(options: Options<CreateNewTestPlanData, ThrowOnError>) => (options.client ?? client).put<CreateNewTestPlanResponses, CreateNewTestPlanErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/applications/{applicationId}/stages/{stageId}/testPlans',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Replace a test plan's tag assignments
+ *
+ * Assigns the complete desired set of active global tags atomically.
+ */
+export const replaceTestPlanTags = <ThrowOnError extends boolean = false>(options: Options<ReplaceTestPlanTagsData, ThrowOnError>) => (options.client ?? client).put<ReplaceTestPlanTagsResponses, ReplaceTestPlanTagsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/applications/{applicationId}/stages/{stageId}/testPlans/{testPlanId}/tags',
     ...options,
     headers: {
         'Content-Type': 'application/json',

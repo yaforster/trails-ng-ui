@@ -5,6 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DataManagement } from '../../services/data-management';
 import { routes } from '../../app.routes';
 import { LiveAdapter } from '../../services/live-adapter';
+import { TagManagement } from '../../features/tags/tag-management.service';
+import { Plans } from './plans';
 
 const availableService = {provide: LiveAdapter, useValue: {ensureAvailable: async () => true}};
 
@@ -82,6 +84,40 @@ it('loads results for the selected stage and filters them by ID', async () => {
     visibleBeforeFilter.includes('Second'), showsMatchingRunAfterFilter: visibleAfterFilter.includes('First'),
     hidesOtherRunAfterFilter: !visibleAfterFilter.includes('Second') }).toEqual({ requestedContext: [1, 2],
     showsBothRunsBeforeFilter: true, showsMatchingRunAfterFilter: true, hidesOtherRunAfterFilter: true });
+});
+
+it('filters loaded plans by tags without requesting the catalogue again', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} });
+  const testPlanCatalogue = vi.fn().mockResolvedValue({ records: [
+    { id: 11, label: 'Login', tags: [{ id: 7, label: 'smoke' }] },
+    { id: 12, label: 'Checkout', tags: [{ id: 8, label: 'payments' }] },
+    { id: 13, label: 'Account', tags: [{ id: 7, label: 'smoke' }, { id: 8, label: 'payments' }] },
+  ], creationHref: null });
+  TestBed.configureTestingModule({ providers: [
+    provideRouter(routes), availableService,
+    { provide: TagManagement, useValue: { list: async () => [] } },
+    { provide: DataManagement, useValue: {
+      applicationCatalogue: async () => ({ records: [{ id: 1 }], creationHref: null }),
+      stageCatalogue: async () => ({ records: [{ id: 2 }], creationHref: null }),
+      testPlanCatalogue,
+    } },
+  ] });
+
+  const harness = await RouterTestingHarness.create('/data/applications/1/stages/2/plans');
+  await vi.waitFor(() => expect(testPlanCatalogue).toHaveBeenCalledTimes(1));
+  await harness.fixture.whenStable();
+  const plans = harness.routeDebugElement!.componentInstance as Plans;
+
+  plans.selectedTagIds.set([7]);
+  harness.detectChanges();
+  const anyTagMatches = plans.visibleRows().map(row => row.id);
+  plans.selectedTagIds.set([7, 8]);
+  plans.tagMatch.set('ALL');
+  harness.detectChanges();
+
+  expect({ anyTagMatches, allTagMatches: plans.visibleRows().map(row => row.id), catalogueRequests: testPlanCatalogue.mock.calls.length })
+    .toEqual({ anyTagMatches: [13, 11], allTagMatches: [13], catalogueRequests: 1 });
 });
 
 it('hides deployment reporting when the HATEOAS collection has no create link', async () => {

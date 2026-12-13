@@ -1,5 +1,6 @@
 <h1>{{resultsView() ? 'Test results' : 'Data management'}}</h1>
 <app-run-dialog />
+<app-tag-assignment-dialog (completed)="load()" />
 <app-element-wizard (completed)="load()" />
 <app-catalogue-action-dialog (completed)="load()" />
 <app-catalogue-action-dialog #contextActionDialog (completed)="contextActionCompleted()" />
@@ -78,6 +79,8 @@
         @if (resultsView()) {
           <app-results-grid [rows]="visibleRows()" [loading]="loading()"
             [applicationId]="applicationId()" [stageId]="stageId()" [search]="search()"
+            [availableTags]="availableTags()" [selectedTagIds]="selectedTagIds()" [tagMatch]="tagMatch()"
+            (tagSelectionChange)="selectedTagIds.set($event)" (tagMatchChange)="tagMatch.set($event)"
             (searchChange)="search.set($event)" (reload)="load()" />
         } @else {
         <div class="card-toolbar clr-row clr-no-gutters">
@@ -85,13 +88,13 @@
           <clr-button-group>
           @for (item of sections; track item.key) {
             <clr-button type="button" [class]="section() === item.key ? 'btn btn-primary' : 'btn'"
-              [disabled]="!stageId()" (click)="selectSection(item.key)">{{item.label}}</clr-button>
+              [disabled]="item.key !== 'tags' && !stageId()" (click)="selectSection(item.key)">{{item.label}}</clr-button>
           }
           </clr-button-group>
         </nav>
         @if (showAddButton()) {
         <div class="clr-col-auto">
-          <button type="button" class="btn btn-success btn-icon" [disabled]="!stageId()" (click)="openAdd($event)"
+          <button type="button" class="btn btn-success btn-icon" [disabled]="section() !== 'tags' && !stageId()" (click)="openAdd($event)"
             [attr.aria-label]="addLabel()" [title]="addLabel()">
             <clr-icon shape="plus" aria-hidden="true" />
           </button>
@@ -105,7 +108,9 @@
           </div>
         }
         </div>
-        @if (stageId()) {
+        @if (section() === 'tags') {
+          <app-tags-panel />
+        } @else if (stageId()) {
           <div class="filters">
             <label>Search
               <input type="search" [value]="search()" (input)="search.set($any($event.target).value)"
@@ -117,6 +122,34 @@
                   <option value="all">All</option>
                   <option value="active">Active</option>
                   <option value="retired">Retired</option>
+                </select></span>
+              </label>
+            }
+            @if (section() === 'plans') {
+              <label>Tags
+                <clr-dropdown>
+                  <button type="button" class="btn btn-sm tag-filter-trigger" clrDropdownTrigger
+                    [disabled]="availableTags().length === 0">
+                    {{tagFilterLabel()}}
+                  </button>
+                  <clr-dropdown-menu *clrIfOpen clrPosition="bottom-left">
+                    <div class="tag-filter-menu" role="group" aria-label="Filter by tags">
+                      @for (tag of availableTags(); track tag.id) {
+                        <clr-checkbox-wrapper>
+                          <input type="checkbox" clrCheckbox [checked]="selectedTagIds().includes(tag.id)"
+                            (change)="toggleTagSelection(tag.id, $any($event.target).checked)" />
+                          <label>{{tag.label}}</label>
+                        </clr-checkbox-wrapper>
+                      }
+                      <button type="button" class="btn btn-sm btn-link" clrDropdownItem
+                        [disabled]="selectedTagIds().length === 0" (click)="clearTagSelection()">Clear selection</button>
+                    </div>
+                  </clr-dropdown-menu>
+                </clr-dropdown>
+              </label>
+              <label>Match
+                <span class="clr-select-wrapper"><select [value]="tagMatch()" (change)="tagMatch.set($any($event.target).value)">
+                  <option value="ANY">Any selected tag</option><option value="ALL">All selected tags</option>
                 </select></span>
               </label>
             }
@@ -134,6 +167,7 @@
                 {{section() === 'deployments' ? 'Deployed at' : 'Status'}}
               </ng-container>
             </clr-dg-column>
+            @if (section() === 'plans') { <clr-dg-column>Tags</clr-dg-column> }
             @if (section() !== 'deployments') { <clr-dg-column>Actions</clr-dg-column> }
             <clr-dg-placeholder>No records found.</clr-dg-placeholder>
             <clr-dg-row *clrDgItems="let row of dataManagementRows()" [clrDgItem]="row"
@@ -152,11 +186,23 @@
                 <clr-dg-cell>{{row.id}}</clr-dg-cell>
                 <clr-dg-cell>{{row.gridLabel}}</clr-dg-cell>
                 <clr-dg-cell>{{row.gridContext}}</clr-dg-cell>
+                @if (section() === 'plans') {
+                  <clr-dg-cell class="tag-cell">
+                    <div class="plan-tags">
+                      @for (tag of row.tags ?? []; track tag.id) {
+                        <span class="label plan-tag"><svg lucideTag [size]="13" aria-hidden="true"></svg><span>{{tag.label}}</span></span>
+                      } @empty { — }
+                    </div>
+                  </clr-dg-cell>
+                }
                 @if (section() !== 'deployments') {
                 <clr-dg-cell class="actions-cell">
                   <div class="action-buttons">
                   @if (section() === 'elements' || section() === 'plans' || section() === 'test-data') {
                     @if (section() === 'plans') {
+                      <button type="button" class="btn btn-sm btn-primary btn-icon"
+                        [attr.aria-label]="'Manage tags for test plan ' + row.id" title="Manage tags"
+                        (click)="openTagAssignment(row)"><svg lucideTag [size]="16" aria-hidden="true"></svg></button>
                       <button type="button" class="btn btn-sm btn-success btn-icon"
                         [attr.aria-label]="'Run test plan ' + row.id" title="Run test plan" (click)="openRun(row, $event)">
                         <clr-icon shape="play" aria-hidden="true" />

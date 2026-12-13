@@ -32,7 +32,16 @@
 
 .section-tabs { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--layout-gap); }
 .card-toolbar { align-items: flex-start; column-gap: var(--layout-gap); }
-.filters { display: flex; flex-wrap: wrap; gap: var(--layout-gap); margin-bottom: var(--space-sm); }
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--layout-gap); margin-bottom: var(--space-sm); }
+.filters > label { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.filters .tag-filter-trigger { display: flex; align-items: center; justify-content: space-between; min-width: 10rem; margin: 0; }
+.tag-filter-menu { display: flex; flex-direction: column; gap: var(--space-xs); max-width: min(24rem, 80vw); max-height: min(60vh, 24rem); overflow: auto; padding: var(--space-sm); }
+.tag-filter-menu clr-checkbox-wrapper { min-width: 0; }
+.tag-filter-menu clr-checkbox-wrapper label { overflow-wrap: anywhere; }
+.tag-cell { min-width: 0; max-width: 100%; }
+.plan-tags { display: flex; flex-wrap: wrap; gap: var(--space-xs); min-width: 0; max-width: 100%; }
+.plan-tag { display: inline-flex; align-items: center; gap: var(--space-xs); max-width: 100%; white-space: normal; }
+.plan-tag span { min-width: 0; overflow-wrap: anywhere; }
 .action-buttons { display: flex; justify-content: flex-end; gap: var(--space-xs); min-width: max-content; }
 .action-buttons .btn { flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; }
 .actions-cell { text-align: right; }

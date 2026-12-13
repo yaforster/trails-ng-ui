@@ -53,6 +53,7 @@ export function createTestPlanDefinition(
   nodes: readonly ElementFlowNode[],
   connections: readonly ElementFlowConnection[],
   groups: readonly ElementFlowGroup[],
+  tagIds: readonly number[] = [],
 ): TestPlanDefinition {
   return {
     label,
@@ -65,6 +66,7 @@ export function createTestPlanDefinition(
       heightPixels: group.size.height,
       actionReferenceIds: nodes.filter(node => node.parentGroupId === group.id).map(node => node.referenceId),
     })),
+    tagIds: [...tagIds],
   };
 }
 

@@ -7,6 +7,7 @@ import { LiveResultDetails } from './view/results/live-result-details';
 const matchCatalogue: UrlMatcher = (segments, group) => {
   for (const path of [
     'data',
+    'data/tags',
     'data/applications/:applicationId',
     'data/applications/:applicationId/stages/:stageId/:section',
     'data/applications/:applicationId/stages/:stageId/:section/:recordId',

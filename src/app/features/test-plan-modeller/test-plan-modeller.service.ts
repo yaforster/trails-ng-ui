@@ -33,6 +33,7 @@ export class TestPlanModellerService {
   readonly connections = signal<ElementFlowConnection[]>([]);
   readonly groups = signal<ElementFlowGroup[]>([]);
   private readonly planLabel = signal('Modelled test plan');
+  private readonly planTagIds = signal<number[]>([]);
   private canvasGeneration = 0;
   private nextNodeReferenceId = 1;
   private nextConnectionId = 1;
@@ -40,7 +41,7 @@ export class TestPlanModellerService {
 
   readonly currentPlanLabel = computed(() => this.planLabel());
   readonly testPlanDefinition = computed<TestPlanDefinition>(() => createTestPlanDefinition(
-    this.planLabel(), this.nodes(), this.connections(), this.groups(),
+    this.planLabel(), this.nodes(), this.connections(), this.groups(), this.planTagIds(),
   ));
   readonly testPlanDefinitionValidationError = computed(() => {
     const nodes = this.nodes();
@@ -58,6 +59,7 @@ export class TestPlanModellerService {
     this.canvasGeneration++;
     this.nodes.set([]); this.connections.set([]); this.groups.set([]);
     this.planLabel.set('Modelled test plan');
+    this.planTagIds.set([]);
     this.nextNodeReferenceId = 1; this.nextConnectionId = 1; this.nextGroupId = 1;
   }
 
@@ -73,6 +75,7 @@ export class TestPlanModellerService {
   importDefinition(definition: TestPlanDefinition, elements: Element[]): void {
     const graph = importGraphDefinition(definition, elements, `canvas-${++this.canvasGeneration}`);
     this.planLabel.set(graph.label);
+    this.planTagIds.set([...(definition.tagIds ?? [])]);
     this.nodes.set(graph.nodes);
     this.connections.set(graph.connections);
     this.groups.set(graph.groups);

@@ -64,6 +64,7 @@ export class TestPlanModellerWorkspace {
       label: planResponse.data.label,
       groups: planResponse.data.groups,
       testSteps: mapStoredActionsToDefinitions(actions),
+      tagIds: (planResponse.data.tags ?? []).map(tag => tag.id),
     };
   }
 

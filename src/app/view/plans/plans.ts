@@ -22,6 +22,11 @@ import { DeploymentDialog } from './deployment-dialog';
 import { ContextDialog } from './context-dialog';
 import { ElementEditDialog } from './element-edit-dialog';
 import { TestDataDialogComponent } from '../../features/test-data/test-data-dialog.component';
+import { TagsPanel } from '../../features/tags/tags-panel.component';
+import { TagAssignmentDialog } from '../../features/tags/tag-assignment-dialog.component';
+import { TagManagement } from '../../features/tags/tag-management.service';
+import type { TagResource } from '../../generated/hateoas/types.gen';
+import { LucideTag } from '@lucide/angular';
 
 ClarityIcons.addIcons(applicationIcon, layersIcon, eyeIcon, archiveIcon, unarchiveIcon, playIcon, plusIcon, pencilIcon, ellipsisVerticalIcon);
 
@@ -46,8 +51,16 @@ function prepareDataManagementRow(row: CatalogueRow, section: string): DataManag
   };
 }
 
+function matchesSelectedTags(row: CatalogueRow, selectedTagIds: number[], match: 'ANY' | 'ALL'): boolean {
+  if (selectedTagIds.length === 0) return true;
+  const rowTagIds = new Set((row.tags ?? []).map(tag => tag.id));
+  return match === 'ALL'
+    ? selectedTagIds.every(id => rowTagIds.has(id))
+    : selectedTagIds.some(id => rowTagIds.has(id));
+}
+
 @Component({
-  imports: [ClrDropdownModule, ContextDialog, ElementEditDialog, DeploymentDialog, TestDataDialogComponent, CatalogueActionDialog, RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrCheckboxModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, ElementDetails, ElementWizard, RunDialog, ResultsGrid],
+  imports: [ClrDropdownModule, ContextDialog, ElementEditDialog, DeploymentDialog, TestDataDialogComponent, CatalogueActionDialog, RouterLink, ClrIcon, ClrAlertModule, ClrButtonGroupModule, ClrDatagridModule, ClrCheckboxModule, ClrTreeViewModule, LucideChartPie, LucideDiagramFlowHorizontal, LucidePackageArrowBendUpLeft, LucideTag, ElementDetails, ElementWizard, RunDialog, ResultsGrid, TagsPanel, TagAssignmentDialog],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
 })
@@ -68,7 +81,7 @@ export class Plans {
   readonly contextActionDialog = viewChild.required<CatalogueActionDialog>('contextActionDialog');
   readonly sections = [
     {key: 'elements', label: 'Elements'}, {key: 'plans', label: 'Test plans'},
-    {key: 'test-data', label: 'Shared test data'}, {key: 'deployments', label: 'Deployments'},
+    {key: 'test-data', label: 'Shared test data'}, {key: 'deployments', label: 'Deployments'}, {key: 'tags', label: 'Tags'},
   ] as const;
   readonly applications = this.catalogue.applications;
   readonly applicationCreationHref = this.catalogue.applicationCreationHref;
@@ -76,7 +89,7 @@ export class Plans {
   readonly stageCreationHref = this.catalogue.stageCreationHref;
   readonly rows = this.catalogue.rows;
   readonly recordCreationHref = this.catalogue.recordCreationHref;
-  readonly showAddButton = computed(() => this.recordCreationHref() !== null);
+  readonly showAddButton = computed(() => this.section() !== 'tags' && this.recordCreationHref() !== null);
   readonly actions = inject(CatalogueActions);
   readonly elementEditDialog = viewChild.required(ElementEditDialog);
   readonly contextDialog = viewChild.required(ContextDialog);
@@ -86,18 +99,31 @@ export class Plans {
   readonly runDialog = viewChild.required(RunDialog);
   readonly elementWizard = viewChild.required(ElementWizard);
   private readonly context = inject(WorkspaceContext);
+  private readonly tagManagement = inject(TagManagement);
+  readonly availableTags = signal<TagResource[]>([]);
+  readonly selectedTagIds = signal<number[]>([]);
+  readonly tagFilterLabel = computed(() => this.selectedTagIds().length === 0 ? 'All tags' : `${this.selectedTagIds().length} selected`);
+  readonly tagMatch = signal<'ANY' | 'ALL'>('ANY');
+  readonly tagAssignmentDialog = viewChild.required(TagAssignmentDialog);
   readonly search = signal('');
   readonly statusFilter = signal('active');
   readonly selectedPlanIds = signal<Set<number>>(new Set());
   readonly visibleRows = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
     const status = this.statusFilter();
+    const selectedTagIds = this.selectedTagIds();
+    const tagMatch = this.tagMatch();
     const rows = this.rows().filter(row => {
-      const matchesSearch = (this.resultsView() ? [row.id] : [row.id, row.label, row.name, row.type, row.locatorString, row.version, row.deployedAt])
+      const matchesSearch = (this.resultsView()
+        ? [row.id, ...(row.tags ?? []).map(tag => tag.label)]
+        : [row.id, row.label, row.name, row.type, row.locatorString, row.version, row.deployedAt,
+          ...(row.tags ?? []).map(tag => tag.label)])
         .some(value => value != null && String(value).toLocaleLowerCase().includes(query));
       const matchesStatus = this.resultsView() || this.section() === 'deployments' || status === 'all' ||
         (status === 'retired' ? row.retired === true : row.retired !== true);
-      return matchesSearch && matchesStatus;
+      const supportsTagFilter = this.resultsView() || this.section() === 'plans';
+      const matchesTags = !supportsTagFilter || matchesSelectedTags(row, selectedTagIds, tagMatch);
+      return matchesSearch && matchesStatus && matchesTags;
     });
     return this.resultsView()
       ? rows.sort((a, b) => String(b.timestamp ?? '').localeCompare(String(a.timestamp ?? '')))
@@ -115,12 +141,14 @@ export class Plans {
     const application = this.applications().find(item => item.id === this.applicationId());
     return this.stageCreationHref() !== null && application?.retired !== true;
   });
-  readonly section = computed(() => this.params().get('section') ?? 'elements');
+  readonly section = computed(() => this.params().get('section') ??
+    (this.routeUrl().startsWith('/data/tags') ? 'tags' : 'elements'));
   readonly addLabel = computed(() => {
     switch (this.section()) {
       case 'plans': return 'Add test plan';
       case 'test-data': return 'Add test data set';
       case 'deployments': return 'Add deployment';
+      case 'tags': return 'Add tag';
       default: return 'Add element';
     }
   });
@@ -136,6 +164,7 @@ export class Plans {
       this.context.select(this.applicationId(), this.stageId());
       this.catalogue.selectView(this.section(), this.resultsView());
     });
+    void this.loadActiveTags();
   }
   private previousExecutionContext?: string;
   reloadContexts(): void { this.catalogue.reloadContexts(); }
@@ -162,6 +191,23 @@ export class Plans {
   }
   load(): void {
     this.catalogue.reload();
+  }
+  async loadActiveTags(): Promise<void> {
+    try { this.availableTags.set(await this.tagManagement.list({ includeRetired: false, search: '' })); }
+    catch { this.availableTags.set([]); }
+  }
+  toggleTagSelection(tagId: number, selected: boolean): void {
+    this.selectedTagIds.update(current => selected
+      ? [...new Set([...current, tagId])].sort((left, right) => left - right)
+      : current.filter(id => id !== tagId));
+  }
+  clearTagSelection(): void { this.selectedTagIds.set([]); }
+  openTagAssignment(row: Row): void {
+    const applicationId = this.applicationId();
+    const stageId = this.stageId();
+    if (applicationId && stageId) void this.tagAssignmentDialog().open(
+      applicationId, stageId, row.id, row.label ?? `Test plan ${row.id}`, row.tags ?? [],
+    );
   }
   url(section: string, record?: number) {
     const base = ['/data/applications', this.applicationId(), 'stages', this.stageId(), section];
@@ -191,7 +237,11 @@ export class Plans {
   selectSection(section: string) {
     this.search.set('');
     this.statusFilter.set('active');
-    void this.router.navigate(this.url(section));
+    if (section === 'tags' && (!this.applicationId() || !this.stageId())) {
+      void this.router.navigate(['/data/tags']);
+    } else {
+      void this.router.navigate(this.url(section));
+    }
   }
   openRun(row: Row, event: MouseEvent): void {
     this.runDialog().open([{ id: row.id, label: row.label ?? 'Test plan ' + row.id }], event.currentTarget as HTMLElement);
@@ -217,6 +267,7 @@ export class Plans {
     if (plans.length === selectedIds.size) this.runDialog().open(plans, event.currentTarget as HTMLElement);
   }
   openAdd(event: MouseEvent): void {
+    if (this.section() === 'tags') return;
     const application = this.applicationId();
     const stage = this.stageId();
     if (this.section() === 'deployments' && application && stage) {
