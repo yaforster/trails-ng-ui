@@ -1,4 +1,4 @@
-FROM node:24.24.0-alpine3.25@sha256:0d186abc3143c15dc17d47aa1847239c08805082fb3265c8e6baef926abfcdd4 AS build
+FROM node:26.14.0-alpine3.25@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
