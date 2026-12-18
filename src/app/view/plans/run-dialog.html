@@ -11,7 +11,7 @@
       @for (browser of browsers; track browser) {
         <button type="button" class="btn browser-button" [class.btn-primary]="selected().includes(browser)"
           [attr.aria-pressed]="selected().includes(browser)" [disabled]="pending()" (click)="toggleBrowser(browser)">
-          <img [src]="'/images/' + browser.toLowerCase() + '.png'" alt="" />
+          <img [src]="'images/' + browser.toLowerCase() + '.png'" alt="" />
           {{browser === 'EDGE' ? 'Edge' : browser === 'CHROME' ? 'Chrome' : 'Firefox'}}
         </button>
       }

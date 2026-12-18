@@ -1,0 +1,63 @@
+name: Frontend CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Build and verify production image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --build-arg TRAILS_SERVICE_LOCATION=/api -t trails-ng-ui:ci .
+          container_id=''
+          prefix_container_id=''
+          cleanup() {
+            if [[ -n "$container_id" ]]; then
+              docker logs "$container_id" || true
+              docker rm --force "$container_id" >/dev/null 2>&1 || true
+            fi
+            if [[ -n "$prefix_container_id" ]]; then
+              docker logs "$prefix_container_id" || true
+              docker rm --force "$prefix_container_id" >/dev/null 2>&1 || true
+            fi
+          }
+          trap cleanup EXIT
+          container_id=$(docker run --detach --publish 127.0.0.1:8089:8080 trails-ng-ui:ci)
+          node scripts/check-container.mjs http://127.0.0.1:8089
+
+          prefix_dir=$(mktemp -d)
+          mkdir -p "$prefix_dir/tenant/ui"
+          cp -a dist/trails-ng-ui/browser/. "$prefix_dir/tenant/ui/"
+          prefix_container_id=$(docker run --detach --publish 127.0.0.1:8090:8080 \
+            --mount "type=bind,src=$prefix_dir/tenant/ui,dst=/usr/share/nginx/html/tenant/ui,readonly" \
+            trails-ng-ui:ci)
+          node scripts/check-container.mjs http://127.0.0.1:8090 /tenant/ui/
+
+          blank_config=$(mktemp)
+          printf 'TRAILS_SERVICE_LOCATION=\n' > "$blank_config"
+          set +e
+          startup_output=$(docker run --rm --mount "type=bind,src=$blank_config,dst=/usr/share/nginx/html/trails.conf,readonly" trails-ng-ui:ci 2>&1)
+          startup_status=$?
+          set -e
+          if [[ $startup_status -eq 0 ]] || ! grep -q 'Frontend startup blocked:' <<<"$startup_output"; then
+            printf '%s\n' "$startup_output"
+            echo 'Container must reject an empty runtime service configuration.' >&2
+            exit 1
+          fi

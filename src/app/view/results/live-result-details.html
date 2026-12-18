@@ -29,7 +29,7 @@
           [class.set-warning]="setOutcome(set.paths) === 'Partial success'">
           <h3>
             @if (set.data.browserToRunIn) {
-              <img class="browser-icon" [src]="'/images/' + set.data.browserToRunIn.toLowerCase() + '.png'" alt="" />
+              <img class="browser-icon" [src]="'images/' + set.data.browserToRunIn.toLowerCase() + '.png'" alt="" />
             }
             {{set.data.browserToRunIn ?? 'Browser'}} · Test set #{{set.data.id}} ·
             <span class="set-outcome" [class.summary-success]="setOutcome(set.paths) === 'Success'"

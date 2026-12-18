@@ -3,7 +3,7 @@
   "version": 1,
   "cli": { "packageManager": "npm", "analytics": false },
   "projects": {
-    "trails-frontend-clarity": {
+    "trails-ng-ui": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -13,6 +13,8 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "polyfills": ["src/polyfills.ts"],
+            "baseHref": "./",
             "tsConfig": "tsconfig.app.json",
             "assets": [{ "glob": "**/*", "input": "public" }],
             "styles": [
@@ -22,7 +24,7 @@
             ]
           },
           "configurations": {
-            "production": { "outputHashing": "all" },
+            "production": { "outputHashing": "none" },
             "development": {
               "optimization": false,
               "sourceMap": true,
@@ -36,7 +38,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "buildTarget": "trails-frontend-clarity:build:development" }
+          "options": { "buildTarget": "trails-ng-ui:build:development" }
         },
         "test": { "builder": "@angular/build:unit-test" },
         "lint": {

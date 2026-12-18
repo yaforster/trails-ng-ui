@@ -7,7 +7,7 @@ import { extname, join } from 'node:path';
 
 const [browserBinary, temporaryDirectory] = process.argv.slice(2);
 const evidenceDirectory = await mkdtemp(join(temporaryDirectory, 'clarity-config-'));
-const browserRoot = 'dist/trails-frontend-clarity/browser';
+const browserRoot = 'dist/trails-ng-ui/browser';
 const runtimeConfigurationFile = join(evidenceDirectory, 'trails.conf');
 const discoveryRequests = [];
 

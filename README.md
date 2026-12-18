@@ -28,13 +28,15 @@ For a local production build, create the ignored build environment file from its
 cp trails-frontend.env.template trails-frontend.env
 ```
 
-Set `TRAILS_SERVICE_LOCATION` there; `npm run build` reads it during `postbuild` and writes it to `dist/trails-frontend-clarity/browser/trails.conf`. A value already set in the process environment takes precedence. For Docker, set/export the variable in the calling shell and pass it as a build argument; the ignored file is excluded from the build context:
+Set `TRAILS_SERVICE_LOCATION` there; `npm run build` reads it during `postbuild` and writes it to `dist/trails-ng-ui/browser/trails.conf`. A value already set in the process environment takes precedence. For Docker, pass it as a build argument; the ignored file is excluded from the build context:
 
 ```sh
-docker build --build-arg TRAILS_SERVICE_LOCATION -t trails-frontend-clarity .
+docker build --build-arg TRAILS_SERVICE_LOCATION -t trails-ng-ui .
 ```
 
-You can also replace the generated `trails.conf` beside `index.html` or mount one at `/usr/share/nginx/html/trails.conf`. Configure static hosting with SPA fallback for routes and no caching for the config.
+You can also replace the generated `trails.conf` beside `index.html` or mount one at `/usr/share/nginx/html/trails.conf`. The production container validates this file before starting and exits with a clear error if the service location is absent or malformed. Serve the contents of `dist/trails-ng-ui/browser` together from the same directory. The production build emits stable `main.js`, `polyfills.js`, and `styles.css` names; public assets keep their relative paths. The app uses hash URLs (for example, `/#/data`), so Nginx serves real files and returns 404 for missing assets without an SPA fallback. HTML and runtime configuration are not cached; stable bundles and assets are revalidated. Nginx enables gzip for text resources.
+
+The container runs as an unprivileged user and listens on port `8080`. Configure the service or route in the separate deployment project to target that port. OpenShift liveness and readiness probes belong to that deployment project and are intentionally not embedded in this image. The build smoke check mounts the application under a path prefix, and CI also builds and exercises the production container.
 
 ## Verification
 
@@ -45,6 +47,9 @@ npm run lint
 npm run typecheck
 npm test                 # Angular unit-test builder + Vitest
 npm run build
+npm run check:build       # also runs automatically after a successful build
+# With the image running on the given origin:
+npm run check:container -- http://127.0.0.1:8089
 ```
 
 For headless desktop verification with a locally installed Chromium-based browser:

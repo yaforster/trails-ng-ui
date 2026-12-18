@@ -27,7 +27,7 @@ h1,h2,h3,p,figure { margin: var(--space-xs) 0 var(--space-sm) }
 button,summary { cursor: pointer } button:disabled { cursor: not-allowed }
 :focus-visible { outline: var(--cds-alias-object-interaction-outline)!important; outline-offset: 3px }
 :is(.clr-input, .clr-textarea, .clr-select-wrapper select, input[clrNumberInput]):focus { outline: 0 !important; outline-offset: 0; }
-.landing.login-wrapper { min-height:100%; align-items:stretch; padding: 0; background:var(--inset) url('/preview-landscape.png') right center/cover }
+.landing.login-wrapper { min-height:100%; align-items:stretch; padding: 0; background-color:var(--inset); background-position:right center; background-size:cover }
 .landing.login-wrapper .login { padding: var(--page-padding); }
 .panel { background:var(--surface); border:1px solid var(--line); border-radius:5px; padding: var(--space-md); margin: 0 0 var(--space-md); color:inherit }
 .clr-input, .clr-textarea { box-sizing: border-box; width: 100%; max-width: 100%; }
