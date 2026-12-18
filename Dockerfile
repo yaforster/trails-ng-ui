@@ -6,7 +6,7 @@ COPY . .
 ARG TRAILS_SERVICE_LOCATION
 RUN npm run build
 
-FROM nginx/nginx-unprivileged:1.30.9-alpine-slim@sha256:2f4941bde3c236817a85477f838e0a327cca4f221a20d01bcd49d5b34153636f
+FROM nginx/nginx-unprivileged:1.31.11-alpine-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc
 COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=755 docker/validate-config.sh /docker-entrypoint.d/05-validate-trails-config.sh
 COPY --from=build /app/dist/trails-ng-ui/browser/ /usr/share/nginx/html/
