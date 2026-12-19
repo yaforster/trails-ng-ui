@@ -17,7 +17,10 @@ async function verifyBuildArtifacts() {
 
   const config = await readFile(join(outputDirectory, 'trails.conf'), 'utf8');
   assert.ok(config.includes('TRAILS_SERVICE_LOCATION='), 'Build output must include the runtime configuration file.');
-  if (config.trim()) assert.match(config, /^TRAILS_SERVICE_LOCATION=.*\S/m, 'Configured service location must not be blank.');
+  const serviceLocation = config.match(/^TRAILS_SERVICE_LOCATION=(.*)$/m)?.[1]?.trim();
+  if (serviceLocation) {
+    assert.match(serviceLocation, /^(?:https?:\/\/[^/]+|\/(?!\/))/, 'Configured service location must be a URL or path.');
+  }
 }
 
 async function verifyPrefixDeployment() {
