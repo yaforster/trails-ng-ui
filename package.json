@@ -46,7 +46,7 @@
     "@asyncapi/modelina-cli": "^5.10.1",
     "@eslint/js": "9.39.1",
     "@hey-api/openapi-ts": "0.97.3",
-    "@types/node": "^22.15.0",
+    "@types/node": "^26.6.12",
     "eslint": "9.39.1",
     "jsdom": "^28.0.0",
     "typescript": "~5.9.2",
