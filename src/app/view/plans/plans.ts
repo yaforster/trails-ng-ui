@@ -40,6 +40,7 @@ import { ElementEditDialog } from './element-edit-dialog';
 import { TestDataDialogComponent } from '../../features/test-data/test-data-dialog.component';
 import { TagsPanel } from '../../features/tags/tags-panel.component';
 import { TagAssignmentDialog } from '../../features/tags/tag-assignment-dialog.component';
+import { TagFilterComponent } from '../../features/tags/tag-filter.component';
 import { TagManagement } from '../../features/tags/tag-management.service';
 import type { TagResource } from '../../generated/hateoas/types.gen';
 import { LucideTag } from '@lucide/angular';
@@ -87,6 +88,7 @@ type Row = CatalogueRow;
     ResultsGrid,
     TagsPanel,
     TagAssignmentDialog,
+    TagFilterComponent,
   ],
   templateUrl: './plans.html',
   styleUrl: './plans.css',
@@ -139,9 +141,6 @@ export class Plans {
   private readonly tagManagement = inject(TagManagement);
   readonly availableTags = signal<TagResource[]>([]);
   readonly selectedTagIds = signal<number[]>([]);
-  readonly tagFilterLabel = computed(() =>
-    this.selectedTagIds().length === 0 ? 'All tags' : `${this.selectedTagIds().length} selected`,
-  );
   readonly tagMatch = signal<TagMatch>('ANY');
   readonly tagAssignmentDialog = viewChild.required(TagAssignmentDialog);
   readonly search = signal('');
@@ -246,16 +245,6 @@ export class Plans {
     } catch {
       this.availableTags.set([]);
     }
-  }
-  toggleTagSelection(tagId: number, selected: boolean): void {
-    this.selectedTagIds.update((current) =>
-      selected
-        ? [...new Set([...current, tagId])].sort((left, right) => left - right)
-        : current.filter((id) => id !== tagId),
-    );
-  }
-  clearTagSelection(): void {
-    this.selectedTagIds.set([]);
   }
   openTagAssignment(row: Row): void {
     const applicationId = this.applicationId();
