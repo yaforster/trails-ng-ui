@@ -34,6 +34,7 @@ export type Link = {
 };
 
 export const CapabilityName = {
+    LOCATOR_TYPES: 'LOCATOR_TYPES',
     USER_IMAGE_MAX_SIZE_BYTES: 'USER_IMAGE_MAX_SIZE_BYTES',
     USER_IMAGE_MAX_WIDTH: 'USER_IMAGE_MAX_WIDTH',
     USER_IMAGE_MAX_HEIGHT: 'USER_IMAGE_MAX_HEIGHT',
@@ -380,7 +381,11 @@ export const Browser = {
 
 export type Browser = typeof Browser[keyof typeof Browser];
 
-export const LocatorType = { XPATH: 'XPATH', CSS: 'CSS' } as const;
+export const LocatorType = {
+    XPATH: 'XPATH',
+    CSS: 'CSS',
+    VISIBLE_TEXT: 'VISIBLE_TEXT'
+} as const;
 
 export type LocatorType = typeof LocatorType[keyof typeof LocatorType];
 

@@ -43,9 +43,15 @@
         </label>
         <label>Locator type
           <span class="clr-select-wrapper"><select [value]="locatorType()" (change)="locatorType.set($any($event.target).value)">
-            @for (item of locatorTypes; track item) { <option [value]="item">{{item}}</option> }
+              @for (item of locatorTypes; track item) { <option [value]="item">{{item === 'VISIBLE_TEXT' ? 'Visible Text' : item}}</option> }
           </select></span>
         </label>
+        @if (locatorType() === 'VISIBLE_TEXT') {
+          <clr-alert clrAlertType="warning" [clrAlertClosable]="false"><clr-alert-item>
+            <span class="alert-text">Visible Text is less reliable. Trails searches for the best matching visible
+              label. Page changes or duplicate labels can cause failures. CSS and XPath are usually more reliable.</span>
+          </clr-alert-item></clr-alert>
+        }
         <label>Locator <input type="text" [value]="locator()" (input)="locator.set($any($event.target).value)" class="clr-input" /></label>
   </clr-wizard-page>
   <clr-wizard-page   [clrWizardPageNextDisabled]="busy() || !labelValid()" (clrWizardPageOnLoad)="step.set(2)">

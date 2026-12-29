@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import { capabilitiesAreValid, discoveryRequest } from '../shared/mapper/capabilities';
 import { serviceEndpoint } from '../shared/util/service-endpoint';
+import type { Capability } from '../generated/hateoas/types.gen';
 
 @Injectable({providedIn: 'root'})
 export class LiveAdapter {
   available = false;
   configuration?: {service: string};
+  capabilities: Capability[] = [];
   discoveryFailureStatus?: number;
   private discoveryGeneration = 0;
   private initialDiscovery?: Promise<boolean>;
@@ -26,6 +28,7 @@ export class LiveAdapter {
     const generation = ++this.discoveryGeneration;
     this.available = false;
     this.configuration = undefined;
+    this.capabilities = [];
     this.discoveryFailureStatus = undefined;
     const anonymous: RequestInit = { credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000) };
     try {
@@ -48,8 +51,10 @@ export class LiveAdapter {
         if (generation === this.discoveryGeneration) this.discoveryFailureStatus = response.status;
         return false;
       }
-      if (!capabilitiesAreValid(await response.json())) return false;
+      const capabilities: unknown = await response.json();
+      if (!capabilitiesAreValid(capabilities)) return false;
       if (generation !== this.discoveryGeneration) return this.available;
+      this.capabilities = capabilities;
       this.configuration = {service: new URL(service, location.origin).href};
       this.available = true;
       return true;

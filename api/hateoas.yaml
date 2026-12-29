@@ -1740,6 +1740,7 @@ components:
     CapabilityName:
       type: string
       enum:
+        - LOCATOR_TYPES
         - USER_IMAGE_MAX_SIZE_BYTES
         - USER_IMAGE_MAX_WIDTH
         - USER_IMAGE_MAX_HEIGHT
@@ -2417,6 +2418,7 @@ components:
       enum:
         - XPATH
         - CSS
+        - VISIBLE_TEXT
 
     ValidationError:
       type: object

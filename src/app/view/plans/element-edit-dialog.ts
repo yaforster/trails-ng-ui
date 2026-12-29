@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ClrAlertModule, ClrFormsModule, ClrModalModule } from '@clr/angular';
 import { ElementType, LocatorType, type Element } from '../../generated/hateoas/types.gen';
 import { ElementDetailsService } from '../../services/element-details';
+import { LocatorMetadata } from '../../services/locator-metadata';
 
 @Component({
   selector: 'app-element-edit-dialog',
@@ -18,7 +19,13 @@ import { ElementDetailsService } from '../../services/element-details';
             <form clrForm #form="ngForm" id="edit-element-form" (ngSubmit)="save()">
               <clr-input-container><label>Label</label><input clrInput name="label" required [(ngModel)]="label" [disabled]="busy()" /><clr-control-error>Enter a label.</clr-control-error></clr-input-container>
               <clr-select-container><label>Element type</label><select clrSelect name="type" required [(ngModel)]="type" [disabled]="busy()">@for (item of types; track item) { <option [value]="item">{{item}}</option> }</select></clr-select-container>
-              <clr-select-container><label>Locator type</label><select clrSelect name="locatorType" required [(ngModel)]="locatorType" [disabled]="busy()">@for (item of locatorTypes; track item) { <option [value]="item">{{item}}</option> }</select></clr-select-container>
+              <clr-select-container><label>Locator type</label><select clrSelect name="locatorType" required [(ngModel)]="locatorType" [disabled]="busy()">@for (item of locatorTypes; track item) { <option [value]="item">{{item === 'VISIBLE_TEXT' ? 'Visible Text' : item}}</option> }</select></clr-select-container>
+              @if (locatorType === 'VISIBLE_TEXT') {
+                <clr-alert clrAlertType="warning" [clrAlertClosable]="false"><clr-alert-item>
+                  <span class="alert-text">Visible Text is less reliable. Trails searches for the best matching visible
+                    label. Page changes or duplicate labels can cause failures. CSS and XPath are usually more reliable.</span>
+                </clr-alert-item></clr-alert>
+              }
               <clr-input-container><label>Locator</label><input clrInput name="locator" required [(ngModel)]="locator" [disabled]="busy()" /><clr-control-error>Enter a locator.</clr-control-error></clr-input-container>
             </form>
             <div class="modal-footer"><button class="btn btn-outline" type="button" [disabled]="busy()" (click)="close()">Cancel</button><button class="btn btn-primary" type="submit" form="edit-element-form" [disabled]="busy() || form.invalid || !label.trim() || !locator.trim()">{{busy() ? 'Saving…' : 'Save'}}</button></div>
@@ -38,7 +45,8 @@ export class ElementEditDialog {
   readonly error = signal('');
   readonly element = signal<Element | null>(null);
   readonly types = Object.values(ElementType);
-  readonly locatorTypes = Object.values(LocatorType);
+  private readonly locatorMetadata = inject(LocatorMetadata);
+  get locatorTypes(): LocatorType[] { return this.locatorMetadata.types(); }
   label = '';
   locator = '';
   type: ElementType = ElementType.TEXT;

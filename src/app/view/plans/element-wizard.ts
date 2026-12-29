@@ -6,6 +6,7 @@ import { ElementType, LocatorType, type ElementType as ElementTypeValue, type Lo
 import { CatalogueWorkspace, type CatalogueRow } from '../../services/catalogue-workspace';
 import { ElementCreation } from '../../services/element-creation';
 import { ApiFailure } from '../../services/api-transport';
+import { LocatorMetadata } from '../../services/locator-metadata';
 
 ClarityIcons.addIcons(refreshIcon);
 
@@ -30,7 +31,8 @@ export class ElementWizard {
   readonly application = signal<number | null>(null);
   readonly stage = signal<number | null>(null);
   readonly types = Object.values(ElementType);
-  readonly locatorTypes = Object.values(LocatorType);
+  private readonly locatorMetadata = inject(LocatorMetadata);
+  get locatorTypes(): LocatorTypeValue[] { return this.locatorMetadata.types(); }
   readonly type = signal<ElementTypeValue | ''>('');
   readonly locatorType = signal<LocatorTypeValue>(LocatorType.CSS);
   readonly locator = signal('');
